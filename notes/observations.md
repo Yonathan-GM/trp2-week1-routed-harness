@@ -57,11 +57,145 @@
   - Pi's retry policy from source: which errors it retries, and where the 2 s / 4 s backoff
     comes from.
 
-### Not run yet
-- **R2** (mid-run switch M1→M2, and thinking after the switch) and **R4** (usage and caching)
-  did not run. `run-pi-test.sh` stopped after R1 at its rate-limit rule, as planned.
-- **So "a model change reaches the next LLM call" is still supported by source only (§4).**
-- 3 of the 10 budgeted calls were used. All were 429s.
+### Rerun setup (applies to Observations 2–5)
+- **Date:** 2026-12-08, 07:34:03–07:34:24 UTC.
+- **Command:** `scripts/run-pi-test.sh R2 R4`.
+- **Models:** M1 = `recursive/flint-v1.1:free` (replaces gemma after Observation 1),
+  M2 = `nvidia/nemotron-3.5-lightning:free`.
+- **Settings:** Pi 1.8.0, probe extension, cache warming off.
+- **Calls:** 6 in total (R2: 3, R4: 3). No 429s, no retries, empty stderr.
+- **Calls used today:** 9 (3 in R1 + 6 here).
+- **Raw logs** (not committed): `logs/probe.jsonl`, `logs/runs/R2/`, `logs/runs/R4/`, and these sessions:
+  - R2: `logs/sessions/2026-12-08T07-34-03-461Z_*.jsonl`
+  - R4: `logs/sessions/2026-12-08T07-34-20-436Z_*.jsonl`
+
+### Observation 2: a `pi.setModel` call mid-run reaches the next LLM call in the same run
+- **What I did (R2):**
+  - Started on M1 with `--thinking low` and prompt P (two sequential bash calls, then DONE).
+  - The probe called `pi.setModel(M2)` at the first successful `turn_end`.
+- **What I saw:**
+  - **One agent run** (1 `agent_start`, 3 `turn_start`/`turn_end`, 1 `agent_settled`).
+  - Turn 1 was answered by M1.
+  - The switch happened 26 ms after turn 1's message ended.
+  - The **very next request** (`n=2`, 5 ms later) sent `model: nvidia/nemotron-3.5-lightning:free`.
+  - M2 answered turns 2 and 3 and finished the task.
+  - The session file holds a `model_change` entry between the first tool result and the next
+    assistant message.
+  ```
+  {"t":"2026-12-08T07:34:03.842Z","run":"R2","event":"request","n":1,"turn":1,"payload_model":"recursive/flint-v1.1:free","n_messages":2,"reasoning":{"effort":"low"}}
+  {"t":"2026-12-08T07:34:16.179Z","run":"R2","event":"assistant","turn":1,"model":"recursive/flint-v1.1:free","stopReason":"toolUse","usage":{"input":1354,"output":25,"cacheRead":0,"cacheWrite":0,"reasoning":0},"content_types":["text","toolCall"]}
+  {"t":"2026-12-08T07:34:16.204Z","run":"R2","event":"model_select","turn":1,"from":"openrouter/recursive/flint-v1.1:free","to":"openrouter/nvidia/nemotron-3.5-lightning:free","source":"set"}
+  {"t":"2026-12-08T07:34:16.205Z","run":"R2","event":"switch_called","turn":1,"target":"nvidia/nemotron-3.5-lightning:free","ok":true}
+  {"t":"2026-12-08T07:34:16.210Z","run":"R2","event":"request","n":2,"turn":2,"payload_model":"nvidia/nemotron-3.5-lightning:free","n_messages":4,"reasoning":{"effort":"low"}}
+  {"t":"2026-12-08T07:34:18.328Z","run":"R2","event":"assistant","turn":2,"model":"nvidia/nemotron-3.5-lightning:free","stopReason":"toolUse", ...}
+  ```
+  Session entry order (R2):
+  ```
+  model_change (flint) → thinking_level_change (low) → system → user → assistant (flint, toolUse)
+  → toolResult → model_change (nemotron) → assistant (nemotron, toolUse) → toolResult → assistant (nemotron, stop)
+  ```
+- **Conclusion for DESIGN.md:** in Pi 1.8.0, a model change made in `turn_end` takes effect on
+  the next LLM call of the same run. This matches the source reading in §4.
+- **Limits:**
+  - Tested in one direction only (R3 was dropped), on one pair of models, through `turn_end`.
+  - Not tested: `/model` typed by a user while a response is streaming.
+
+### Observation 3: thinking after the switch: same-model replay seen, cross-model drop not testable here
+- **R2, turn 1:**
+  - M1 (flint) emitted **no thinking** (`content_types: ["text","toolCall"]`, `reasoning: 0`),
+    even at `--thinking low`.
+  - So request 2 to M2 had nothing of M1's to drop (`assistant_reasoning: [{}]`).
+  - **The cross-model drop (`transform-messages.js:95-96`) was not exercised.** That claim is
+    still supported by source only.
+- **Same-model replay was observed:**
+  - M2 emitted thinking in turn 2 (`["thinking","toolCall"]`, 27 reasoning tokens).
+  - Request 3, still on M2, sent that thinking back as `reasoning_details` (172 chars) on
+    M2's own assistant message.
+  - The flint message beside it had no reasoning fields.
+  ```
+  {"t":"2026-12-08T07:34:18.346Z","run":"R2","event":"request","n":3,"turn":3,"payload_model":"nvidia/nemotron-3.5-lightning:free","n_messages":6,"assistant_reasoning":[{},{"reasoning_details":172}]}
+  ```
+- **To test the drop properly:**
+  - Start on a model that emits thinking (M2 does) and switch to another model.
+  - Then check that request 2 has no `reasoning_details` on the first assistant message.
+  - Cost: 2–3 calls, if you want it for SOURCES.md.
+
+### Observation 4: usage and caching as Pi records them on the free tier
+- **What I did (R4):**
+  - One RPC session: "Reply with exactly OK." twice on M1.
+  - Then `set_model` M2 and the same prompt once more.
+  - Then `get_session_stats`.
+
+| Call | Model | `input` (uncached) | `cacheRead` | `cacheWrite` | `output` | `reasoning` | `cost.total` (`totalFromProvider`) |
+|---|---|---|---|---|---|---|---|
+| R4-1 | flint | 44 | **1280** | 0 | 2 | 0 | 0 (true) |
+| R4-2 | flint | 52 | **1280** | 0 | 2 | 0 | 0 (true) |
+| R4-3 | nemotron (after switch) | 1684 | **0** | 0 | 34 | 31 | 0 (true) |
+| R2-1 | flint | 1354 | 0 | 0 | 25 | 0 | 0 (true) |
+| R2-2 | nemotron | 1740 | 0 | 0 | 65 | 27 | 0 (true) |
+| R2-3 | nemotron | 1824 | 0 | 0 | 42 | 38 | 0 (true) |
+
+`get_session_stats` (R4): `input 1780, output 38, cacheRead 2560, cacheWrite 0, total 4378, cost 0`.
+That is a cache hit rate of 2560 / (2560 + 1780) = **59%** for the session.
+
+- **What this shows:**
+  - **flint's upstream caches, and the cache was shared across Pi sessions.**
+    - R4-1 was the **first call of a new session and a new process**, with a different
+      `x-session-id`, yet it read 1280 cached tokens.
+    - The only earlier flint call with the same system prompt and tools was R2-1, 17 s before.
+    - So the prefix written there was reused. That is my inference: the response does not
+      say where a cache entry came from.
+  - **Writes are invisible.** R2-1 must have written that cache entry, but it reported
+    `cacheWrite: 0`, as did every other call. A switch-cost estimate that relies on reported
+    `cacheWrite` for this provider will show the write premium as zero.
+  - **The hit is coarse:** exactly 1280 tokens in R4-1 and R4-2, even though the prompt grew
+    by about 8 tokens. That fits block-granular prefix caching. The block size is not documented
+    here: **to verify**.
+  - **nemotron never reported a cache hit**, not even on a same-model repeat (R2-2 → R2-3,
+    with a growing prefix). So R4-3's `cacheRead: 0` after the switch **cannot be blamed on the
+    switch alone**: this upstream reports no caching at all on the free tier.
+    - A switch-induced miss would need to be shown on a model pair that both cache.
+  - **Cost:** every call has `cost.total = 0` with `totalFromProvider: true`, so OpenRouter
+    reported a billed cost of 0 and Pi used it. The per-bucket `cost.*` values are also 0,
+    from the catalog price of 0.
+  - **Token counts differ by model for the same text.**
+    - flint: R4-1 prompt = 44 + 1280 = 1324 tokens.
+    - nemotron: R4-3 prompt = 1684 tokens, which is the same prefix plus 2 short turns
+      (about 20 tokens).
+    - Roughly **+25% tokens on nemotron** for nearly identical content. Rough estimate: the
+      content is not identical.
+  - **Latency:** flint R2-1 took 12.3 s (cold); the other flint calls took 1.1 s. nemotron took
+    0.7–2.1 s.
+
+### Observation 5: asking for "off" thinking became "minimal", and stayed "minimal" after the switch
+- **What I did:** R4 started with `--thinking off`.
+- **What I saw:**
+  - The session recorded `thinking_level_change: "minimal"`.
+  - All three requests sent `reasoning: {"effort":"minimal"}`, **including R4-3 to nemotron**.
+  - nemotron then produced 31 reasoning tokens for "OK".
+  ```
+  {"type":"thinking_level_change",...,"timestamp":"2026-12-08T07:34:20.777Z","thinkingLevel":"minimal"}
+  {"t":"2026-12-08T07:34:20.835Z","run":"R4","event":"request","n":1,"payload_model":"recursive/flint-v1.1:free","reasoning":{"effort":"minimal"}}
+  {"t":"2026-12-08T07:34:23.127Z","run":"R4","event":"request","n":3,"payload_model":"nvidia/nemotron-3.5-lightning:free","reasoning":{"effort":"minimal"}}
+  {"t":"2026-12-08T07:34:23.817Z","run":"R4","event":"assistant","turn":3,"model":"nvidia/nemotron-3.5-lightning:free","usage":{...,"output":34,"reasoning":31}}
+  ```
+- **Mechanism, from the source:**
+  - Pi's catalog gives flint `thinkingLevelMap: {"off": null}`
+    (`pi-ai/dist/providers/data/openrouter.json`). `null` hides a level
+    (`docs/models-configuration.md:37`).
+  - `clampThinkingLevel` moves "off" up to the next supported level, "minimal"
+    (`pi-ai/dist/models.js:716-745`).
+  - On `setModel`, the new level comes from `_getThinkingLevelForModelSwitch`
+    (`pi-coding-agent/dist/core/agent-session.js:2298-2309`). It uses a per-model setting, then
+    the global default setting, then **the current, already clamped level**.
+  - `--thinking off` is not saved as a default, so "minimal" carried over to nemotron, which
+    supports "off" (its catalog entry has no `thinkingLevelMap`).
+- **Why it matters for routing:**
+  - A switch can quietly **raise** effort above what was asked for.
+  - Here the cost was 31 extra output tokens on a one-word reply.
+  - A router that sets effort must set it explicitly after every `setModel`, and should log the
+    level actually sent (`payload.reasoning`), not the level it asked for.
+  - This is a candidate for a Pi-caused scenario based on behaviour I observed myself.
 
 ---
 
@@ -193,7 +327,7 @@ Everything here was found by reading the docs and source. The live test in
   - The coding agent's `prepareNextTurn` returns `model: this.agent.state.model`
     (`agent-session.js:634`). Its `prepareRequest` does the same (`agent-session.js:521`, `:527`).
   - So a `setModel` made between turns should be used on the **next LLM call in the
-    same run**. **[verify live]**
+    same run**. **Confirmed live:** Observation 2 (R2, 2026-12-08).
   - A change made *while a response is streaming* cannot affect that response.
 - **Side effects of a switch:**
   - **Compaction:** the next-turn compaction check uses the *current* model's context
@@ -271,7 +405,7 @@ Everything here was found by reading the docs and source. The live test in
   - What this costs: the new model loses the earlier reasoning, and the message bytes
     change, so the cache is lost.
 
-## Possible scenario seeds from this research (not yet observed)
+## Possible scenario seeds (1–5 from source only; 6–8 observed)
 1. Idle cache warming adds `cache_warm` cost that nobody on the dashboard expects (Pi).
 2. Switching to a model with a smaller window triggers compaction right away, on the
    new model (Pi plus my plugin).
@@ -280,10 +414,25 @@ Everything here was found by reading the docs and source. The live test in
    on a per-message model keeps it (provider plus Pi).
 5. OpenRouter's billed `cost.total` disagrees with Pi's catalog per-bucket costs (provider).
 
+**Seeds now based on observed behaviour:**
+
+6. *(observed, Observation 5)* A switch carries a clamped thinking level to the next model,
+   so effort goes up silently (Pi).
+7. *(observed, Observation 4)* The provider caches but reports `cacheWrite: 0`, so a
+   switch-cost estimate sees no write premium (provider).
+8. *(observed, Observation 1)* An upstream 429 on the free tier is retried on the same model,
+   and failed attempts record zero usage (Pi plus provider).
+
 ## To verify (live or in docs)
-- [ ] A `setModel` between turns of one run reaches the next request (see test plan).
-- [ ] Which free OpenRouter models are live today and support tool calls.
-- [ ] Whether OpenRouter returns `prompt_tokens_details.cached_tokens` for the chosen free
-      models (it may always be 0).
-- [ ] Whether `usage.cost` is present and equals 0 for `:free` models.
+- [x] A `setModel` between turns of one run reaches the next request: yes (Observation 2).
+- [x] Which free OpenRouter models are live today and support tool calls: see the pre-flight
+      check in `notes/pi-test-plan.md`.
+- [x] Whether OpenRouter returns `cached_tokens` for the chosen free models: flint yes
+      (1280), nemotron never (Observation 4).
+- [x] Whether `usage.cost` is present and equals 0 for `:free` models: yes, with
+      `totalFromProvider: true`.
+- [ ] Cross-model thinking drop, live: not exercised, because flint emitted no thinking
+      (Observation 3).
+- [ ] Whether the 1280-token cache hit is block-granular, and the block size.
+- [ ] Whether OpenRouter counts upstream-429 attempts against the 50/day limit.
 - [ ] Check each `dist/` line number against the upstream `src/` before citing it in SOURCES.md.

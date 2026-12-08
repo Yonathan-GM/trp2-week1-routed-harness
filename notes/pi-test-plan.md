@@ -1,6 +1,22 @@
 # Pi switch and usage test: plan (approved 2026-12-08, with R3 dropped; see below)
 
 > **Status 2026-12-08 07:27 UTC:** R1 ran and hit an upstream 429 three times (Pi's automatic retry, then my probe cancelled it). The script stopped as designed, so R2 and R4 have not run. 3 of 10 calls used. See notes/observations.md, Observation 1.
+>
+> **Rerun plan (approved 2026-12-08):**
+> - **M1** is now `recursive/flint-v1.1:free` (262,144 ctx, tools, reasoning, from the live list at 07:18 UTC). It replaces `google/gemma-4-31b-it:free`.
+> - M2 is unchanged.
+> - R1 is skipped. R2's first request is the no-switch baseline.
+> - R2's cap is raised to 4, so one automatic retry fits. R4 stays at 4. **At most 8 calls.**
+> - The probe now switches only after a *successful* turn. In R1, failed attempts also fired `turn_end`, so a switch made after a 429 would have sent Pi's retry to M2.
+> - **Thinking evidence without R1:** R2's turn 1 `content_types` shows whether M1 produced thinking. R2 request 2's `assistant_reasoning` shows whether it was replayed to M2.
+> - Command: `scripts/run-pi-test.sh R2 R4`
+>
+> **Results 2026-12-08 07:34 UTC:** R2 and R4 ran with 6 calls, no 429s. 9 calls used today.
+> - The switch reaches the next call (Obs. 2).
+> - Cross-model thinking drop: not exercised, because flint emitted no thinking (Obs. 3).
+> - Caching: flint reports `cacheRead` and never `cacheWrite`; nemotron reports neither (Obs. 4).
+> - Thinking "off" was clamped to "minimal" and carried across the switch (Obs. 5).
+> - See notes/observations.md.
 
 - **Pi:** 1.8.0 in `trp2-pi:1.8.0` (`docker/Dockerfile`), started with `scripts/pi-shell.sh`.
 - **Budget:** at most **15 LLM calls** in total. The free tier allows 20 per minute and

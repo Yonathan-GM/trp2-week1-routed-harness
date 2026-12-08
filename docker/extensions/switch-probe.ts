@@ -86,7 +86,7 @@ export default function (pi: ExtensionAPI) {
 		turnN += 1;
 	});
 
-	pi.on("turn_end", async (_event, ctx) => {
+	pi.on("turn_end", async (event, ctx) => {
 		// Hard budget: stop before the next turn sends another request.
 		if (MAX_REQUESTS > 0 && requestN >= MAX_REQUESTS) {
 			log("budget_abort", { turn: turnN, requests: requestN, max: MAX_REQUESTS });
@@ -94,6 +94,14 @@ export default function (pi: ExtensionAPI) {
 			return;
 		}
 		if (!SWITCH_TO || switched) return;
+		// Failed attempts (e.g. an upstream 429 that Pi then retries) also fire turn_end (seen in R1,
+		// 2026-12-08). Switch only after a successful turn, or the retry would go to the new model and
+		// look like a switch working.
+		const stop = (event as any).message?.stopReason;
+		if (stop === "error" || stop === "aborted") {
+			log("switch_deferred", { turn: turnN, reason: `turn ended with stopReason=${stop}` });
+			return;
+		}
 		switched = true;
 		const target = ctx.modelRegistry.find("openrouter", SWITCH_TO);
 		if (!target) {
