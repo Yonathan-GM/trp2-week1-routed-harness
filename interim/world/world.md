@@ -108,20 +108,45 @@ Written so a non-engineer can read it. Each rule has an ID that appears in decis
   - `cache_ttl_s` is taken from Pi's `CACHE_TTL_MS` (300 s) for every provider. In Pi, that
     constant only explains cache misses (`dist/core/cache-stats.js:5`).
   - `write_mult` comes from `calibration.json`, which was fitted on the tuning runs.
-- Every estimate is logged. The usage the provider actually reported is written into the same
-  record after the call.
+- Every estimate is logged. After the call, the plugin writes into the same record the usage
+  the provider actually reported, the effort actually sent, and the gap between estimate and
+  actual (`estimate_check`).
 
 ### Decision record (one JSONL line per decision)
 Written to the trace store table `route_decisions`, with about 1 minute of ingestion lag.
 
 ```json
 {"ts":"…","session":"…","task":"…","turn":0,"level":"call|subtask",
+ "prev_turn_stop_reason":"toolUse|stop|error|aborted",
  "engine":{"name":"rules-v1|jev","inputs":{"signals":[]},"suggestion":{"model":"…","effort":"…","confidence":0.0}},
  "policy":{"version":"0.1","rule":"R-…","floor":"T1|T2|none","decision":{"model":"…","effort":"…|inherit"}},
  "estimate":{"prefix_tokens":0,"since_last_call_s":0,"cache_ttl_s":300,"cache_state":"warm|cold","write_mult":1.0,"stay_usd":0,"switch_usd":0},
- "actual_usage":{"model":"…","input":0,"cacheRead":0,"cacheWrite":0,"output":0,"reasoning":0,"cost_usd":0},
+ "actual_usage":{"model":"…","effort_sent":"…","input":0,"cacheRead":0,"cacheWrite":0,"output":0,"reasoning":0,"input_cost_usd":0,"cost_usd":0},
+ "estimate_check":{"estimated_usd":0,"actual_usd":0,"diff_pct":0},
  "outcome":"pass|fail|error|null"}
 ```
+
+The fields that the detection rules in `PREDICTIONS.md` use:
+- **`prev_turn_stop_reason`:** the `stopReason` of the assistant turn whose `turn_end`
+  triggered the decision. `error` or `aborted` means the turn was a failed provider attempt,
+  which Pi may retry (Observation 1).
+- **`policy.decision.effort` vs `actual_usage.effort_sent`:**
+  - `policy.decision.effort` is the effort the policy set. `inherit` means "keep the engineer's
+    level".
+  - `effort_sent` is the level that went out in the next request, read in
+    `before_provider_request`:
+    - OpenRouter: `payload.reasoning.effort`.
+    - Anthropic models with per-message effort: the `output_config.effort` of the last
+      per-message system entry, because Pi fixes the top-level `output_config.effort` at `"low"`
+      (`pi-ai/dist/api/anthropic-messages.js:1088`, `:1358`).
+- **`estimate_check`:**
+  - `estimated_usd` is the estimate for the option taken (`switch_usd` after a switch,
+    `stay_usd` otherwise).
+  - `actual_usd` is `actual_usage.input_cost_usd`: the reported input, `cacheRead` and
+    `cacheWrite` tokens priced from the price sheet. Output is left out, because the estimate
+    covers only the prefix.
+  - `diff_pct` = (actual − estimated) / estimated.
+  - `actual_usage.cost_usd` stays as the full cost of the call, including output.
 
 ### What the engineer sees, and the off switch
 - **`/route`** explains the latest decisions in plain words, for example:

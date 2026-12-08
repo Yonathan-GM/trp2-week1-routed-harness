@@ -32,7 +32,7 @@
   `ESTIMATOR drift: median (actual − estimate) / estimate for switch calls = +25% (threshold ±15%, 24 h, n=812)`
 - **Dashboard readings** (Agent Spend, last 7 days, since policy v0.1 turned on `R-COLD-1`):
   - Estimate-vs-actual error, by target:
-    - switches **into Anthropic** models: **+25.0%**, almost constant (p10 +24.6%, p90 +25.3%)
+    - switches **into Anthropic** models: **+25.4%**, almost constant (p10 +25.1%, p90 +25.9%)
     - switches into OpenRouter (OpenAI) models: **+0.4%**
   - Switches by rule: `R-COLD-1` = **760/day** (the other rules are flat).
   - Cost per task, sessions that started on Terra: **+14%** week over week.
@@ -52,10 +52,12 @@
 - **Decision record** (`route_decisions`, the switch):
 ```json
 {"ts":"2026-12-18T10:09:41.410Z","session":"s-9b02","task":"AUTH-901","turn":23,"level":"call",
+ "prev_turn_stop_reason":"stop",
  "engine":{"name":"jev","inputs":{"signals":[{"turn":21,"kind":"same_region_edit","count":2}],"prefix_tokens":100000},"suggestion":{"model":"anthropic/claude-sonnet-5-5","effort":"inherit","confidence":0.71}},
  "policy":{"version":"0.1","rule":"R-COLD-1 cold_moment","floor":"T2","decision":{"model":"anthropic/claude-sonnet-5-5","effort":"inherit"}},
  "estimate":{"prefix_tokens":100000,"since_last_call_s":661,"cache_ttl_s":300,"cache_state":"cold","write_mult":1.0,"stay_usd":0.1000,"switch_usd":0.2000},
- "actual_usage":{"model":"anthropic/claude-sonnet-5-5","input":380,"cacheRead":0,"cacheWrite":100000,"output":1050,"reasoning":402,"cost_usd":0.2613},
+ "actual_usage":{"model":"anthropic/claude-sonnet-5-5","effort_sent":"medium","input":380,"cacheRead":0,"cacheWrite":100000,"output":1050,"reasoning":402,"input_cost_usd":0.2508,"cost_usd":0.2613},
+ "estimate_check":{"estimated_usd":0.2000,"actual_usd":0.2508,"diff_pct":25.4},
  "outcome":null}
 ```
 
@@ -81,7 +83,8 @@
     switch, and even `R-COLD-1`'s limit would have.
   - The switch made this call about **50× dearer** than staying.
 - **Why only half the error is visible.** The post-call check (estimate vs `actual_usage`) only
-  catches the **write** error: 0.200 vs 0.250 is +25%, exactly 1.25 / 1.0. The **TTL** error
+  catches the **write** error: `estimate_check` $0.200 vs $0.2508 is +25.4%. That is the
+  1.25 / 1.0 write ratio, plus a little uncached input that the estimate leaves out. The **TTL** error
   sits in the *stay* estimate. "Stay" never happens on a switch, so nothing checks it.
 - **Why switches into OpenRouter look fine.** In this world, OpenRouter also reports
   `cacheWrite: 0` for OpenAI targets (the same as Observation 4). So the estimate and the
@@ -159,8 +162,8 @@
     - Actual cost per cache-write token is exactly $2.50/M (Sonnet) and $5.00/M (Opus), as on
       the price sheet.
     - The prefix token counts in `estimate` and `actual_usage` match.
-    - The error is exactly 1.25/1.0 on every switch, which is a multiplier, not a price or a
-      tokenizer change.
+    - The error is about 1.25/1.0 on every switch (+25.1% to +25.9%), which is a multiplier,
+      not a price or a tokenizer change.
 - **Decoy 3: `jev` is over-suggesting Sonnet.**
   - **Evidence that rules it out:** `rules-v1` teams show the same `R-COLD-1` excess.
     Suggestion rates for a different model at idle gaps are about 40% on both engines.

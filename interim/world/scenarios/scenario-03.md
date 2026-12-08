@@ -47,10 +47,12 @@
 - **Decision record** (`route_decisions`, the sub-task):
 ```json
 {"ts":"2026-12-16T16:22:40.771Z","session":"s-c019","task":"AUTH-884","turn":9,"level":"subtask",
+ "prev_turn_stop_reason":"toolUse",
  "engine":{"name":"rules-v1","inputs":{"spec_tokens":17950,"sensitive_paths":false},"suggestion":{"model":"openrouter/openai/gpt-6-luna","effort":"low","confidence":0.88}},
  "policy":{"version":"0.1","rule":"R-SUB-1 subtask","floor":"none","decision":{"model":"openrouter/openai/gpt-6-luna","effort":"low"}},
  "estimate":{"prefix_tokens":17950,"since_last_call_s":0,"cache_ttl_s":300,"cache_state":"cold","write_mult":1.0,"stay_usd":0.0100,"switch_usd":0.0018},
- "actual_usage":{"model":"openrouter/openai/gpt-6-luna","input":0,"cacheRead":0,"cacheWrite":0,"output":0,"reasoning":0,"cost_usd":0},
+ "actual_usage":{"model":"openrouter/openai/gpt-6-luna","effort_sent":"low","input":0,"cacheRead":0,"cacheWrite":0,"output":0,"reasoning":0,"input_cost_usd":0,"cost_usd":0},
+ "estimate_check":{"estimated_usd":0.0018,"actual_usd":0,"diff_pct":-100.0},
  "outcome":"error"}
 ```
 

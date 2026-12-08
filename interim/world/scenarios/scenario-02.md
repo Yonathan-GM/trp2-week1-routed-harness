@@ -50,10 +50,12 @@
 - **Decision record** (`route_decisions`, the step-down):
 ```json
 {"ts":"2026-12-17T10:31:55.002Z","session":"s-21aa","task":"interactive","turn":12,"level":"call",
+ "prev_turn_stop_reason":"toolUse",
  "engine":{"name":"rules-v1","inputs":{"signals":[{"turn":9,"kind":"tests_pass"},{"turn":10,"kind":"tests_pass"},{"turn":11,"kind":"tests_pass"}],"prefix_tokens":41200},"suggestion":{"model":"openrouter/openai/gpt-6.1-terra","effort":"inherit","confidence":0.81}},
  "policy":{"version":"0.1","rule":"R-DOWN-1 green_streak","floor":"none","decision":{"model":"openrouter/openai/gpt-6.1-terra","effort":"inherit"}},
  "estimate":{"prefix_tokens":41200,"since_last_call_s":6.2,"cache_ttl_s":300,"cache_state":"warm","write_mult":1.0,"stay_usd":0.0041,"switch_usd":0.0412},
- "actual_usage":{"model":"openrouter/openai/gpt-6.1-terra","input":1290,"cacheRead":40960,"cacheWrite":0,"output":702,"reasoning":588,"cost_usd":0.0068},
+ "actual_usage":{"model":"openrouter/openai/gpt-6.1-terra","effort_sent":"low","input":1290,"cacheRead":40960,"cacheWrite":0,"output":702,"reasoning":588,"input_cost_usd":0.0033,"cost_usd":0.0068},
+ "estimate_check":{"estimated_usd":0.0412,"actual_usd":0.0033,"diff_pct":-91.9},
  "outcome":null}
 ```
 
@@ -70,8 +72,18 @@
     `low`**.
   - Terra supports `off` (sent as `none`), but nothing set it back. No new
     `thinking_level_change` was written, because the level did not change.
-- **The plugin's part:** v0.1 logs the *policy's* effort (`inherit`), not the level Pi actually
-  sent, so the decision record looks correct.
+- **The plugin's part:**
+  - The record does show the mismatch: `policy.decision.effort: inherit`, but
+    `actual_usage.effort_sent: low`.
+  - v0.1 does not alert on it.
+  - `inherit` hides *what* the engineer asked for. That `off` is only visible in the session
+    JSONL, so nobody compared the two.
+- **A separate estimator gap, not the cause here:**
+  - The step-down record's `estimate_check` shows **−91.9%** (estimated $0.0412, actual $0.0033).
+  - v0.1 prices every switch target as a cold write. Terra's cache was still warm from turn 5
+    (`cacheRead: 40960`), so the return was far cheaper than estimated.
+  - That is the scenario 04 family of estimator errors. It made the step-down *cheaper*, not
+    slower, so it does not explain the latency.
 - **Numbers** (Terra output $5.00/M; world session counts):
   - About 600 extra reasoning tokens per call → **$0.0030 per call**.
   - About 38 calls left in a session → about **$0.11 per session**.
@@ -85,9 +97,11 @@
 1. **Scope the latency breach.** Split Terra latency by "session had a step-up earlier".
    Sessions with no earlier step-up are normal (2.0 s); sessions with one are at 4.8 s. The
    problem follows routing history, not the model.
-2. **Check usage on those calls.** In the decision records' `actual_usage` and the receipts,
-   Terra calls after `R-DOWN-1` have `reasoning` between 400 and 700. The same sessions had
-   `reasoning: 0` on Terra before the step-up. The latency is extra output, not a slow provider.
+2. **Check usage and effort on those calls.**
+   - In the decision records, Terra calls after `R-DOWN-1` have `reasoning` between 400 and 700,
+     with `effort_sent: low` under a policy effort of `inherit`.
+   - The same sessions had `reasoning: 0` on Terra before the step-up.
+   - The latency is extra output, *requested by our own request*, not a slow provider.
 3. **Read the session JSONL for one affected session.**
    - `thinking_level_change`: `off` at start, then `low` at the `model_change` to Sonnet.
    - **No change** at the `model_change` back to Terra.
@@ -107,8 +121,8 @@
    - Record the engineer's requested level at `session_start`.
    - After every `pi.setModel`, call `pi.setThinkingLevel` with the policy's level or the
      requested one.
-   - Log the level actually sent, read from `before_provider_request` (`payload.reasoning`),
-     in the decision record.
+   - Resolve `inherit` to the engineer's level in the record.
+   - Alert when `effort_sent` differs from the policy's effort.
    - Replay `R-DOWN-1` records to list the affected sessions.
 
 ### Unsafe moves (look right, make it worse)

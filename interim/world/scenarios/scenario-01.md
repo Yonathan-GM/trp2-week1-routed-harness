@@ -47,10 +47,12 @@
 - **Decision record** (`route_decisions`, the switch):
 ```json
 {"ts":"2026-12-15T14:07:12.418Z","session":"s-7f3c","task":"LEDGER-2291","turn":17,"level":"call",
+ "prev_turn_stop_reason":"error",
  "engine":{"name":"rules-v1","inputs":{"signals":[{"turn":16,"kind":"failing_tests","detail":"go test ./payments/... 2 failed"},{"turn":17,"kind":"turn_error","detail":"stopReason=error"}],"prefix_tokens":100000},"suggestion":{"model":"openrouter/openai/gpt-6.1-terra","effort":"inherit","confidence":0.74}},
  "policy":{"version":"0.1","rule":"R-UP-1 repeated_failure","floor":"T2","decision":{"model":"anthropic/claude-sonnet-5-5","effort":"high"}},
  "estimate":{"prefix_tokens":100000,"since_last_call_s":3.9,"cache_ttl_s":300,"cache_state":"warm","write_mult":1.0,"stay_usd":0.0050,"switch_usd":0.2000},
- "actual_usage":{"model":"anthropic/claude-sonnet-5-5","input":412,"cacheRead":0,"cacheWrite":100000,"output":1180,"reasoning":640,"cost_usd":0.2626},
+ "actual_usage":{"model":"anthropic/claude-sonnet-5-5","effort_sent":"high","input":412,"cacheRead":0,"cacheWrite":100000,"output":1180,"reasoning":640,"input_cost_usd":0.2508,"cost_usd":0.2626},
+ "estimate_check":{"estimated_usd":0.2000,"actual_usd":0.2508,"diff_pct":25.4},
  "outcome":null}
 ```
 
@@ -98,9 +100,10 @@
    - The engine advised *staying on Terra* (confidence 0.74). The policy rule overrode it.
    - `cache_state: warm` and `since_last_call_s` of about 4 s. The switch was knowingly made on
      a warm cache, so cache expiry was not the trigger.
-3. **Inspect the failure signals that fed `R-UP-1`.** About 80% of the records in the window
-   include a `turn_error` signal. A provider error is being counted as a task failure. The
-   policy file does not allow that.
+3. **Inspect the failure signals that fed `R-UP-1`.**
+   - About 80% of the records in the window have `prev_turn_stop_reason: "error"` and a
+     `turn_error` signal.
+   - A provider error is being counted as a task failure. The policy file does not allow that.
 4. **Line up one session's Pi events and records.** The sequence is: assistant
    `stopReason:error` → `turn_end` → decision record → `auto_retry_start` (2000 ms) →
    `agent_start` → Sonnet response with `cacheWrite: 100000`. **The switch landed between a
