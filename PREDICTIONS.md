@@ -7,9 +7,11 @@ interim deadline. Scenarios are in `interim/world/scenarios/`.
 | Scenario | Probability | Reasons | Detection rule |
 |---|---|---|---|
 | 03: throttled sub-tasks look free (provider) | 0.75 | It already happened on my first run (Observation 1). Unless paid credits arrive, my tuning and held-out runs use shared free pools with many calls, so it is very likely. Not higher because the final model pool is not yet confirmed. | A task with 3 or more calls showing stopReason: error and zero usage. |
-| 04: estimator uses the wrong TTL and write multiplier (plugin) | 0.30 | My estimator uses published price sheets, as BRIEF.md requires, so the cache-write premium is covered. The remaining risk is the cache-lifetime assumption and comparing estimates against free-tier usage that never reports cache writes (Observation 4). | A switch whose estimated cost differs by more than 25% from the cost computed from reported usage. |
+| 04: estimator uses the wrong TTL and write multiplier (plugin) | 0.30 | My estimator uses published price sheets, as BRIEF.md requires, so the cache-write premium is covered. The remaining risk is the cache-lifetime assumption and comparing estimates against free-tier usage that never reports cache writes (Observation 4). | A switch decision where (a) the estimator's assumed cache state (warm/cold) contradicts the cache state implied by reported usage on the next call (e.g. assumed cold but cacheRead > 0, or assumed warm but cacheRead = 0 within the provider's documented cache lifetime), or (b) the estimate used a cache-write cost of 0 where the price sheet shows a write premium. |
 | 02: clamped effort carried across a switch (Pi) | 0.25 | I set effort explicitly after every switch, which blocks the mechanism seen in Observation 5. It could still happen if a switch path (for example sub-tasks) skips that step. | A call where the effort sent differs from the effort the policy set. |
 | 01: a 429 counted as a failure; the retry goes to a cold model (plugin) | 0.15 | I only switch after successful turns, the same fix I made in the probe after finding this bug. 429s are common on free tiers, so there is exposure, but the guard should hold. | A decision record where a switch follows a turn with stopReason: error. |
+
+Estimator misses with other causes (e.g. scenario 02's warm-cache switch-back) are logged in FAILURES.md as separate failures, not counted toward prediction 04.
 
 ## Assumptions
 1. **The final model pool is not confirmed yet.** These probabilities assume my runs use the
