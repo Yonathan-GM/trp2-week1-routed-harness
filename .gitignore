@@ -7,3 +7,7 @@ __pycache__/
 .venv/
 .DS_Store
 runs/tmp/
+
+# Pi run output (keep only the README)
+logs/*
+!logs/README.md
