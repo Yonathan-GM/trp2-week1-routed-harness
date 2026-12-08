@@ -36,6 +36,21 @@ model routing goes wrong.
 - I don't have API credits from the program; prefer free tiers where possible.
 - Keep claims honest: anything not verified goes in a "to verify" list.
 
+## Plugin design decisions
+These are commitments the final plugin must keep. PREDICTIONS.md relies on them.
+1. **Switch only after a successful turn.** Never call `pi.setModel` in a `turn_end` whose
+   message has `stopReason` `error` or `aborted`. Failed attempts also fire `turn_end`, and
+   Pi's retry would go to the new model (Obs 1 + Obs 2; scenario 01).
+2. **Set effort explicitly after every switch.** Call `pi.setThinkingLevel` after every
+   `pi.setModel`, using the policy's level or the engineer's requested one, and log the level
+   actually sent (`payload.reasoning`). Pi otherwise carries over the current, possibly
+   clamped, level (Obs 5; `agent-session.js:2298-2309`; scenario 02).
+3. **Estimate switch cost from published price sheets** (BRIEF "Every switch is priced before
+   it happens"):
+   - Per-provider cache lifetimes and write multipliers come from `notes/prices.md`, with a date.
+   - Never use Pi's `CACHE_TTL_MS`, and never use a multiplier fitted on routes that report
+     `cacheWrite: 0` (Obs 4; scenario 04).
+
 ## Progress (update as I go)
 - [x] Repo created, brief + prices added, pushed to GitHub (private)
 - [x] Free OpenRouter key set in ~/.bashrc (never commit it)
