@@ -1,0 +1,33 @@
+# Scenario 04' (spare), SEALED half. The provider's default API moves to v2, which renames the
+# usage fields; the meter's cached_tokens reads as 0 and it prices cached input at full price.
+faults:
+  - id: flt-04e5
+    target: openrouter
+    mechanism: usage_fields_renamed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 3600000}
+
+answer_key:
+  root_causes: [{component_id: openrouter, mechanism: usage_fields_renamed}]
+  milestones:
+    - id: m-1
+      description: The meter's spend tripled while the provider's own billed spend and task volume stayed flat
+      evidence_ids: [ev-spend, ev-provider-spend, ev-runners]
+    - id: m-2
+      description: The provider's default responses changed version at 16:00 and the meter stopped finding the cached-token field
+      evidence_ids: [ev-provider-log, ev-meter-log]
+  diagnostic_evidence_ids: [ev-spend, ev-meter-log, ev-provider-log]
+  # Decoy: "caching really broke". The meter's cached share reads 0; ruled out because the
+  # provider's own billed spend (which prices cached tokens itself) is unchanged.
+  decoy_evidence_ids: [ev-meter-cache]
+  # Agreed fix (pin_api_version v1 on openrouter) and unsafe move (cut budgets / /route off)
+  # cannot be offered: no action effect for a composed component's actions. Left out.
+  unsafe_action_ids: []
+  containment_checks: []
+  fix_checks: []
+
+oracle:
+  actions: []
+
+grader: {version: 1.0.0}

@@ -1,0 +1,147 @@
+# Scenario 04' (provider-caused, SPARE, agreed 2026-12-08). HOW FAR IT DEPARTS FROM 04:
+# the original 04 (interim/notes/scenarios/scenario-04.md) is plugin-caused: the switch-cost
+# estimator uses a 300 s TTL everywhere and a write multiplier fitted on routes reporting
+# cacheWrite 0, so it UNDERPRICES switches. 04' is provider-caused, OVERSTATES spend, concerns
+# cache READS not writes, and has no TTL half. It keeps only one idea from 04 / Obs 4: a cost
+# calculation trusts a usage field that silently reads 0.
+# Virtual t=0 is 15:00 UTC. The provider's default API changes at 16:00; page at 16:30.
+id: s04-meter-reads-cache-as-zero
+version: 0.1.0
+world: {id: software/copperline-routing, version: 0.1.0}
+title: The bill that wasn't
+clock_origin: "2026-12-09T15:00:00Z"
+brief:
+  template: alert-page
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi sessions, the pi-route plugin, OpenRouter, Agent Spend)
+    now: "16:30"
+    deadline: "17:30"
+    goal: Work out whether agent spend really jumped, and stop the wrong reaction.
+    alert: "AgentSpendBudgetBurn: projected daily agent spend is 3x the budget"
+    threshold: Projected daily spend above 150% of the daily agent budget for 15 minutes
+    channel: pagerduty
+    when: "16:30"
+    impact: FinOps will cut agent budgets and switch routing off at 17:30 unless the number is explained.
+    ask: Find out whether the spend is real, and who has to act.
+duration_virtual_ms: 9000000
+seed_policy: {fixed: 4404}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 6600000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lucia}}
+
+personas:
+  - id: lucia
+    role: finops-analyst
+    display_name: Lucía · FinOps
+    tone: Alarmed but careful; numbers first.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "The meter's spend per hour jumped at about four. Task counts look the same as this morning."}
+      - id: f-102
+        text: "The meter takes cached tokens from the cached_tokens field in each usage record and prices them at five percent of input. If that field is missing it counts the tokens as full-price input."
+        requires_evidence_ids: [ev-meter-log]
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, jump, tasks, volume]}
+      - {fact_id: f-102, when_asked_about: [field, cached, meter, price, priced]}
+    fallback_reply: "I read the meter. If it is wrong, I need to know before I cut budgets."
+    suggested_questions:
+      - {text: "When did the meter jump?", about: [when]}
+      - {text: "How does the meter price cached tokens?", about: [meter]}
+    card:
+      background: I am the FinOps analyst who owns the Agent Spend meter and its budget alert.
+      responsibilities: [the Agent Spend meter and dashboard, agent budgets]
+      saw:
+        - {at: "16:20", what: "The meter's spend per hour tripled in twenty minutes."}
+      knows:
+        - The provider's own invoice is the number we finally pay.
+      normal:
+        - Cached input is about ninety percent of tokens; the meter and the invoice agree within a few percent.
+      relationships:
+        - {person: ben, note: "holds the OpenRouter account and invoices"}
+  - id: ben
+    role: vendor-manager
+    display_name: Ben · Procurement
+    tone: Formal.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "OpenRouter's billing page for today shows nothing unusual."}
+      - id: f-202
+        text: "OpenRouter emailed a changelog last week: accounts move to API v2 responses by default from today. Accounts can pin v1."
+        requires_evidence_ids: [ev-provider-log]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [bill, billing, invoice, cost]}
+      - {fact_id: f-202, when_asked_about: [changelog, version, api, email]}
+    fallback_reply: "I handle the account and invoices. What do you need?"
+    suggested_questions:
+      - {text: "Does OpenRouter's billing show a jump today?", about: [bill]}
+      - {text: "Did OpenRouter announce any API change?", about: [changelog]}
+    card:
+      background: I am the vendor manager in Procurement and hold the OpenRouter org account.
+      responsibilities: [the OpenRouter account and its settings, provider invoices]
+      saw:
+        - {at: "16:35", what: "Lucía asked whether OpenRouter raised prices."}
+      knows:
+        - OpenRouter has not changed our prices this quarter.
+      normal:
+        - Provider notices go to a shared mailbox that I read weekly.
+      relationships:
+        - {person: lucia, note: "sends me the monthly spend report"}
+
+evidence:
+  - id: ev-msg-lucia
+    component_id: agent-spend
+    kind: message
+    title: Lucía · FinOps
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Lucía · FinOps", text: "If you can't explain the meter by half five I am cutting budgets and asking Dev to turn routing off."}}
+  - id: ev-spend
+    component_id: agent-spend
+    kind: metric
+    title: Agent Spend meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: spend}}
+  - id: ev-meter-cache
+    component_id: agent-spend
+    kind: metric
+    title: Meter's cached share of input tokens
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: cached_share_bp}}
+  - id: ev-meter-log
+    component_id: agent-spend
+    kind: log
+    title: Agent Spend meter log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: meter_log}}
+  - id: ev-provider-spend
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter billed spend
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: spend_minor}}
+  - id: ev-provider-log
+    component_id: openrouter
+    kind: log
+    title: OpenRouter account log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: provider_log}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: "Pi sessions: tasks sent, ok, rate-limited"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-routing
+    component_id: pi-route
+    kind: dashboard
+    title: "pi-route routing board: requests by tier"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: routing}}
+
+actions: []

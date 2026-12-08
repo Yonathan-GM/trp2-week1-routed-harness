@@ -1,0 +1,185 @@
+# Scenario 02' (Pi/provider-caused, agreed 2026-12-08): a policy rule steps reasoning effort down
+# mid-session on gpt-6.1-terra via OpenRouter (same model). Changing reasoning.effort can break
+# prefix reuse (Prompt caching prices B, notes/prices.md:41); Pi sends reasoning.effort to
+# OpenRouter (Obs 1, notes/observations.md:28,50). Modelled with the task-runner's
+# prompt-prefix fault. Origin: interim/notes/scenarios/scenario-02.md (clamped effort carried
+# across a model switch); 02' keeps "effort changes mid-session" but drops the switch and the
+# thinking-config claim.
+# Virtual t=0 is 15:00 UTC. Policy v0.2 goes out at 16:00 (t=3_600_000); page at 16:30.
+id: s02-effort-step-breaks-cache
+version: 0.1.0
+world: {id: software/copperline-routing, version: 0.1.0}
+title: Cheaper effort, bigger bill
+clock_origin: "2026-12-09T15:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi sessions, the pi-route plugin, OpenRouter, Agent Spend)
+    now: "16:30"
+    deadline: "17:30"
+    goal: Find out why agent spend jumped this afternoon and what should change.
+    reporter: lucia
+    channel: slack
+    team: FinOps
+    when: "16:30"
+    saw: Agent spend per hour has more than tripled since four o'clock, and the cache hit rate tile fell to almost nothing. Nobody told me about a change.
+    impact: At this rate we pass the daily agent budget before six, and the VP reads this board on Friday.
+    ask: Can you find out why spend jumped and what we should change?
+duration_virtual_ms: 9000000
+seed_policy: {fixed: 2202}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 6600000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lucia-followup}}
+
+personas:
+  - id: lucia
+    role: finops-analyst
+    display_name: Lucía · FinOps
+    tone: Careful, numbers first.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "The jump starts between 16:00 and 16:05. Token volume per task looks the same as this morning."}
+      - {id: f-102, text: "Cached input tokens on the meter went from most of each prompt to almost none."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, start, tokens, volume]}
+      - {fact_id: f-102, when_asked_about: [cache, cached, hit]}
+    fallback_reply: "I can tell you what the meter shows, not why."
+    suggested_questions:
+      - {text: "When exactly did spend jump?", about: [when]}
+      - {text: "What happened to cached tokens?", about: [cache]}
+    card:
+      background: I am the FinOps analyst who builds and reads the Agent Spend meter and dashboard.
+      responsibilities: [the Agent Spend meter and dashboard, the daily spend report]
+      saw:
+        - {at: "16:30", what: "Agent spend per hour has more than tripled since four o'clock and the cache hit rate tile fell to almost nothing.", about: [spend, cache]}
+      knows:
+        - Cached input tokens are billed at a small share of the input price.
+      normal:
+        - Cache hit rate sits around ninety percent during working hours.
+      relationships:
+        - {person: dev, note: "owns the routing policy"}
+  - id: dev
+    role: routing-on-call
+    display_name: Dev · Routing on-call, Internal Tooling
+    tone: Helpful; proud of the new policy.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Policy v0.2 went out at 16:00. It adds the effort-step rule: after the first plan turn, a session on gpt-6.1-terra drops reasoning effort from high to low to save output tokens. It never changes the model."}
+      - id: f-202
+        text: "The decision records show reasoning.effort changing on the same model from the second turn on. Pi sends that effort value in each request to OpenRouter."
+        requires_evidence_ids: [ev-route-decisions]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [policy, shipped, rule, change, v0.2]}
+      - {fact_id: f-202, when_asked_about: [effort, reasoning, request, records]}
+    fallback_reply: "Which session and what time? I can read the routing board for you."
+    suggested_questions:
+      - {text: "Did the routing policy change today?", about: [policy]}
+      - {text: "What do the decision records show for effort?", about: [effort]}
+    card:
+      background: I am on call for the pi-route plugin and route-policy.yaml in Internal Tooling.
+      responsibilities: [the pi-route plugin, route-policy.yaml]
+      saw:
+        - {at: "16:00", what: "Rolled out route-policy v0.2."}
+      knows:
+        - The router can change a session's model or its effort level between turns.
+      normal:
+        - A policy change shows up on the switches-by-rule tile within minutes.
+      relationships:
+        - {person: lucia, note: "owns the spend board"}
+
+evidence:
+  - id: ev-msg-lucia
+    component_id: agent-spend
+    kind: message
+    title: Lucía · FinOps
+    available_from: {t_virtual_ms: 5400000}
+    generator: {name: message.text, params: {sender: "Lucía · FinOps", text: "Agent spend per hour has more than tripled since four, and cache hit rate fell to almost nothing. Did someone change something?"}}
+  - id: ev-msg-lucia-followup
+    component_id: agent-spend
+    kind: message
+    title: Lucía · FinOps (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Lucía · FinOps", text: "Still climbing. Should we just turn routing off until we know?"}}
+  - id: ev-msg-release
+    component_id: pi-route
+    kind: message
+    title: "#agent-platform"
+    available_from: {t_virtual_ms: 3600000}
+    generator: {name: message.text, params: {sender: "#agent-platform", text: "route-policy v0.2 is live: new mid-session rules to cut output cost on long sessions."}}
+  - id: ev-spend
+    component_id: agent-spend
+    kind: metric
+    title: Agent Spend meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: spend}}
+  - id: ev-cache-share
+    component_id: agent-spend
+    kind: metric
+    title: Cached share of input tokens
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: cached_share_bp}}
+  - id: ev-provider-spend
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter billed spend
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: spend_minor}}
+  - id: ev-runner-log
+    component_id: pi-sessions
+    kind: log
+    title: Pi session runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runner_log}}
+  - id: ev-routing
+    component_id: pi-route
+    kind: dashboard
+    title: "pi-route routing board: requests by tier"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: routing}}
+  - id: ev-switch-tile
+    component_id: spend-dashboard
+    kind: dashboard
+    title: "Agent Spend: switches by rule (last hour)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [rule, count]
+        rows: [[effort-step, "212"], [subtask-economy, "41"], [floor-hold, "0"]]
+        note: "Counts every routing decision a rule changed, of any kind, since the last refresh."
+  - id: ev-route-decisions
+    component_id: route-decisions
+    kind: table_sample
+    title: "route_decisions: one session after 16:00"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, session, turn, rule, model, effort_sent]
+        rows:
+          - ["16:14:52", "dev-ama/main", "4", effort-step, gpt-6.1-terra, low]
+          - ["16:13:30", "dev-ama/main", "3", effort-step, gpt-6.1-terra, low]
+          - ["16:12:41", "dev-ama/main", "2", effort-step, gpt-6.1-terra, low]
+          - ["16:11:05", "dev-ama/main", "1", default, gpt-6.1-terra, high]
+        note: "effort_sent is the payload.reasoning.effort Pi sent to OpenRouter."
+  - id: ev-provider-docs
+    component_id: openrouter
+    kind: log
+    title: "Provider docs: prompt caching (excerpt)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Prompt caching applies to the longest previously seen prefix."
+          - "Changing reasoning.effort between requests can break prefix reuse."
+        note: Excerpt from the OpenAI prompt caching guide, as quoted in Internal Tooling's notes.
+
+actions: []

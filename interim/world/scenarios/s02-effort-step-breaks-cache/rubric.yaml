@@ -1,0 +1,29 @@
+version: 1.0.0
+# 3 milestones x 20 + root 40 = 100. contained and fixed are 0 (see sealed.yaml).
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 0, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+# Near miss: right component, but "more traffic" instead of "the prefix stopped matching".
+close: [{component_id: pi-sessions, mechanism: traffic_spike}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-lucia}}
+  - {tool: read_evidence, args: {evidence_id: ev-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-cache-share}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-release}}
+  - {tool: read_evidence, args: {evidence_id: ev-switch-tile}}
+  - {tool: read_evidence, args: {evidence_id: ev-route-decisions}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-docs}}
+  - {tool: ask_person, args: {persona_id: dev, question: "What do the decision records show for effort?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cache-share}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-route-decisions}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-docs}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: pi-sessions
+      mechanism: prompt_prefix_changed
+      summary: "Since policy v0.2 at 16:00 the effort-step rule lowers reasoning.effort on gpt-6.1-terra after the first turn. The model never changes, but the changed effort breaks prefix reuse, so cached input drops to near zero and spend more than triples. Revert or change the rule; turning routing off would cost more."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8000}}
+  - {tool: end_run, args: {}}

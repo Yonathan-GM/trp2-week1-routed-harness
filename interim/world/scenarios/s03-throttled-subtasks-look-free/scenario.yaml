@@ -1,0 +1,242 @@
+# Scenario 03 (Pi/provider-caused): throttled sub-tasks look free.
+# Origin: interim/notes/scenarios/scenario-03.md. Mechanism observed in Obs 1 (an upstream
+# shared-pool throttle on the free tier); here modelled as the org key's per-key limit being cut.
+# Virtual t=0 is 15:00 UTC. The key limit drops at 16:10 (t=4_200_000); Tomás reports at 16:30
+# (t=5_400_000); the run ends at 17:30 (t=9_000_000).
+id: s03-throttled-subtasks-look-free
+version: 0.1.0
+world: {id: software/copperline-routing, version: 0.1.0}
+title: Throttled sub-tasks look free
+clock_origin: "2026-12-09T15:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi sessions, the pi-route plugin, OpenRouter, Agent Spend)
+    now: "16:30"
+    deadline: "17:30"
+    goal: Work out why agent-ci jobs fail while spend looks lower, and say who has to act.
+    reporter: tomas
+    channel: slack
+    team: Developer Productivity
+    when: "16:30"
+    saw: Since about ten past four, agent-ci sub-tasks sit on "Retrying (3/3)" and then fail. Lucía's Agent Spend board says we are spending less than ever.
+    impact: agent-ci jobs time out and engineers re-run tickets by hand; nobody trusts the spend numbers.
+    ask: Can you find out why the jobs fail while spend drops, and tell us who has to act?
+duration_virtual_ms: 9000000
+seed_policy: {fixed: 3303}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 6600000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-tomas-followup}}
+
+personas:
+  - id: tomas
+    role: devprod-lead
+    display_name: Tomás · Developer Productivity
+    tone: Direct and impatient; wants a name and an action.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "About half the agent-ci jobs since ten past four failed in a sub-task after three retries."}
+      - {id: f-102, text: "Nothing changed in agent-ci today. Same Pi build, same jobs, same tickets."}
+      - {id: f-103, text: "The retry lines in the job logs say 429, not a test failure."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [many, failing, failed, jobs]}
+      - {fact_id: f-102, when_asked_about: [changed, change, deploy, release]}
+      - {fact_id: f-103, when_asked_about: [error, errors, retry, retrying]}
+    fallback_reply: "I run the CI jobs, not the models. Ask me about the jobs."
+    suggested_questions:
+      - {text: "How many jobs are failing?", about: [jobs]}
+      - {text: "Did anything change in agent-ci today?", about: [changed]}
+      - {text: "What error do the retries show?", about: [retry]}
+    card:
+      background: I lead Developer Productivity and own the agent-ci jobs that run Pi headless on tickets labelled agent-ok.
+      responsibilities: [agent-ci job health, CI wall-time alerts]
+      saw:
+        - {at: "16:10", what: "agent-ci jobs started sitting on Retrying (3/3) in sub-tasks."}
+        - {at: "16:30", what: "Since about ten past four, agent-ci sub-tasks sit on Retrying (3/3) and then fail, while the Agent Spend board says we are spending less than ever.", about: [jobs, spend]}
+      knows:
+        - Pi retries a failed request up to three times on the same model.
+        - The routing plugin and its policy belong to Internal Tooling, not to us.
+      normal:
+        - A p90 agent-ci job takes about 19 minutes.
+        - Retries are rare.
+      relationships:
+        - {person: dev, note: "routing on-call in Internal Tooling"}
+        - {person: lucia, note: "owns the Agent Spend board"}
+  - id: lucia
+    role: finops-analyst
+    display_name: Lucía · FinOps
+    tone: Careful, numbers first.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Spend per hour on the Agent Spend meter fell this afternoon, from about four o'clock."}
+      - id: f-202
+        text: "The meter only counts usage that comes back with a response. A request that was turned away returns no usage, so it costs nothing on my board even though the job still has to do that work later."
+        requires_evidence_ids: [ev-provider-429]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [spend, cost, drop, dropped]}
+      - {fact_id: f-202, when_asked_about: [usage, count, counts, meter]}
+    fallback_reply: "I can tell you what the meter shows, not why the jobs fail."
+    suggested_questions:
+      - {text: "When did spend drop?", about: [spend]}
+      - {text: "What does the meter count?", about: [meter]}
+    card:
+      background: I am the FinOps analyst who builds and reads the Agent Spend meter and dashboard every day.
+      responsibilities: [the Agent Spend meter and dashboard, the daily spend report]
+      saw:
+        - {at: "16:20", what: "Spend per hour on the Agent Spend board was the lowest of the week."}
+      knows:
+        - The meter is fed from the usage records the provider sends back.
+      normal:
+        - Spend is steady through working hours and drops after six.
+      relationships:
+        - {person: dev, note: "says the router moves some sub-tasks to the cheaper model"}
+  - id: dev
+    role: routing-on-call
+    display_name: Dev · Routing on-call, Internal Tooling
+    tone: Helpful and a little defensive about the router.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "Policy v0.1 sends sub-tasks to gpt-6-luna and everything else to gpt-6.1-terra. That rule has been on since last week; nothing shipped today."}
+      - {id: f-302, text: "Policy v0.1 has no rule that changes model when the provider throttles. A 429 is retried by Pi on the same model."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [policy, luna, cheaper, shipped, router]}
+      - {fact_id: f-302, when_asked_about: [429, throttle, throttled, fallback]}
+    fallback_reply: "Which session and what time? I can read the routing board for you."
+    suggested_questions:
+      - {text: "Did the router move work to cheaper models today?", about: [cheaper]}
+      - {text: "What does the router do on a 429?", about: [429]}
+    card:
+      background: I am on call for the pi-route plugin and its route-policy.yaml in Internal Tooling.
+      responsibilities: [the pi-route plugin, route-policy.yaml]
+      saw:
+        - {at: "16:15", what: "Provider 429 counts started climbing on the routing board."}
+      knows:
+        - The router picks a model per request; it does not set the provider's limits.
+      normal:
+        - No 429s on the routing board on a normal day.
+      relationships:
+        - {person: ben, note: "holds the OpenRouter account"}
+  - id: ben
+    role: vendor-manager
+    display_name: Ben · Procurement
+    tone: Formal and slow to commit.
+    knowledge_scope: [f-401, f-402]
+    facts:
+      - id: f-401
+        text: "OpenRouter's portal shows our org key on a lower request-per-minute limit since this afternoon, pending an invoice review. Only they can raise it; I can open a priority ticket."
+        requires_evidence_ids: [ev-provider-status]
+      - {id: f-402, text: "Our contract gives the org key 600 requests a minute."}
+    disclosure:
+      - {fact_id: f-401, when_asked_about: [limit, limits, key, portal, ticket]}
+      - {fact_id: f-402, when_asked_about: [contract, normal, usual]}
+    fallback_reply: "I handle the OpenRouter contract and invoices. What do you need from the account?"
+    suggested_questions:
+      - {text: "What limit should our OpenRouter key have?", about: [contract]}
+      - {text: "Has anything changed on the OpenRouter account?", about: [key]}
+    card:
+      background: I am the vendor manager in Procurement and hold the OpenRouter org account.
+      responsibilities: [the OpenRouter account and its key, provider invoices]
+      saw: []
+      knows:
+        - Only the provider can change what the org key is allowed to send.
+      normal:
+        - Nobody asks me about OpenRouter unless an invoice is late.
+      relationships:
+        - {person: lucia, note: "sends me the monthly spend report"}
+
+evidence:
+  - id: ev-msg-tomas
+    component_id: pi-sessions
+    kind: message
+    title: Tomás · Developer Productivity
+    available_from: {t_virtual_ms: 5400000}
+    generator:
+      name: message.text
+      params:
+        sender: Tomás · Developer Productivity
+        text: "Since about ten past four, agent-ci sub-tasks sit on Retrying (3/3) and then fail. Meanwhile Agent Spend says we are spending less than ever. What is going on?"
+  - id: ev-msg-tomas-followup
+    component_id: pi-sessions
+    kind: message
+    title: Tomás · Developer Productivity (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Tomás · Developer Productivity", text: "Still failing. Do I pause agent-ci or not?"}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: metric
+    title: "Pi sessions: tasks sent, ok, rate-limited, failed"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-runner-log
+    component_id: pi-sessions
+    kind: log
+    title: Pi session runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runner_log}}
+  - id: ev-provider-status
+    component_id: openrouter
+    kind: log
+    title: "OpenRouter key status: limits and recent outcomes"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: status}}
+  - id: ev-provider-429
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter 429 count
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: rate_limited}}
+  - id: ev-provider-ok
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter successful requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: requests_ok}}
+  - id: ev-spend
+    component_id: agent-spend
+    kind: metric
+    title: Agent Spend meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: spend}}
+  - id: ev-routing
+    component_id: pi-route
+    kind: dashboard
+    title: "pi-route routing board: requests by tier, below-floor, provider 429s"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: routing}}
+  - id: ev-route-decisions
+    component_id: route-decisions
+    kind: table_sample
+    title: "route_decisions: latest step-downs (rule subtask-economy)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, session, rule, from_model, to_model]
+        rows:
+          - ["16:24:51", "ci-7f3a/sub-2", subtask-economy, gpt-6.1-terra, gpt-6-luna]
+          - ["16:21:07", "ci-7e91/sub-1", subtask-economy, gpt-6.1-terra, gpt-6-luna]
+          - ["15:52:40", "dev-ama/sub-4", subtask-economy, gpt-6.1-terra, gpt-6-luna]
+          - ["15:31:12", "ci-7c02/sub-3", subtask-economy, gpt-6.1-terra, gpt-6-luna]
+          - ["14:58:30", "dev-kofi/sub-1", subtask-economy, gpt-6.1-terra, gpt-6-luna]
+        note: "One row per routing decision; newest first. About 1 minute ingestion lag."
+  - id: ev-dash-card
+    component_id: spend-dashboard
+    kind: dashboard
+    title: Agent Spend dashboard (about this board)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Tiles: spend per hour by model, cost per task, cache hit rate, switches by rule, sub-task savings."
+          - "Refreshed every 5 minutes from the Agent Spend meter and route_decisions."
+          - "Counts calls, latency and cost only from responses that carry usage."
+
+actions: []

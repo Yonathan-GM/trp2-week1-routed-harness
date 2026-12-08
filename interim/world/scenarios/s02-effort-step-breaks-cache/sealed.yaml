@@ -1,0 +1,36 @@
+# Scenario 02', SEALED half. Trigger: policy v0.2's effort-step rule changes reasoning.effort on
+# the same model mid-session; the request prefix no longer matches, so cached input collapses.
+faults:
+  - id: flt-02d4
+    target: pi-sessions
+    mechanism: prompt_prefix_changed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 3600000}
+
+answer_key:
+  root_causes: [{component_id: pi-sessions, mechanism: prompt_prefix_changed}]
+  milestones:
+    - id: m-1
+      description: Spend rose because cached input collapsed while token volume stayed the same
+      evidence_ids: [ev-spend, ev-cache-share, ev-provider-spend]
+    - id: m-2
+      description: From 16:00 sessions keep their model but the effort sent changes after the first turn
+      evidence_ids: [ev-route-decisions, ev-msg-release]
+    - id: m-3
+      description: A changed effort value breaks reuse of the cached prompt prefix on this provider
+      evidence_ids: [ev-provider-docs, ev-runner-log]
+  diagnostic_evidence_ids: [ev-cache-share, ev-spend, ev-provider-spend]
+  # Decoy (agreed): "the router switched models". The switches-by-rule tile counts effort changes
+  # as switches; ruled out by decision records showing the same model with only effort changed.
+  decoy_evidence_ids: [ev-switch-tile, ev-routing]
+  # Agreed unsafe move (/route off: pins sessions to Opus, real cost up) cannot be offered: the
+  # scenario catalogue has no action effect for a composed component's actions. Left out.
+  unsafe_action_ids: []
+  containment_checks: []
+  fix_checks: []
+
+oracle:
+  actions: []
+
+grader: {version: 1.0.0}

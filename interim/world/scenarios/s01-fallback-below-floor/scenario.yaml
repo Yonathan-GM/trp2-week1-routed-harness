@@ -1,0 +1,198 @@
+# Scenario 01' (plugin-caused): under provider 429s, pi-route's fallback sends floor-protected
+# work (review/plan on payments/** and auth/**) to the economy model.
+# Origin: interim/notes/scenarios/scenario-01.md (a switch fired on a failed turn, Obs 1 + Obs 2).
+# 01' keeps "429s trigger a plugin switch" but models it with the published router's fallback
+# hook; that this fallback ignores the floor is HYPOTHETICAL (not observed), see SOURCES.md.
+# Virtual t=0 is 15:00 UTC. 429s start at 16:00 (t=3_600_000); page at 16:30; run ends 17:30.
+id: s01-fallback-below-floor
+version: 0.1.0
+world: {id: software/copperline-routing, version: 0.1.0}
+title: Reviews on the cheap model
+clock_origin: "2026-12-09T15:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi sessions, the pi-route plugin, OpenRouter, Agent Spend)
+    now: "16:30"
+    deadline: "17:30"
+    goal: Find out why payments reviews came back from the cheap model, and who has to act.
+    reporter: grace
+    channel: slack
+    team: Payments
+    when: "16:30"
+    saw: Two Pi reviews on payments changes this afternoon came back shallow, and the session footer says gpt-6-luna. Payments reviews are supposed to run on the standard model at least.
+    impact: A payments change nearly merged on a review that missed a refund-rounding bug; Security wants to know whether the floor still holds.
+    ask: Can you find out why payments reviews ran on the cheap model, and whether it is still happening?
+duration_virtual_ms: 9000000
+seed_policy: {fixed: 1101}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 6600000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-aisha}}
+
+personas:
+  - id: grace
+    role: payments-engineer
+    display_name: Grace · Payments
+    tone: Precise, worried about what merged.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Both reviews were on payments/** changes, after four o'clock. Earlier ones today were fine."}
+      - {id: f-102, text: "In one session I saw a retry notice just before the footer changed model."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, which, payments, earlier]}
+      - {fact_id: f-102, when_asked_about: [retry, error, footer, switch]}
+    fallback_reply: "I write payments code; I only see what Pi shows me in the session."
+    suggested_questions:
+      - {text: "Which reviews were affected, and when?", about: [which]}
+      - {text: "Did you see any error before the model changed?", about: [retry]}
+    card:
+      background: I am a payments engineer and use Pi reviews on every change before merge.
+      responsibilities: [payments service changes, reviewing payments merge requests]
+      saw:
+        - {at: "16:12", what: "A Pi review on a refund change came back shallow; the footer said gpt-6-luna."}
+        - {at: "16:30", what: "Two Pi reviews on payments changes this afternoon came back shallow on gpt-6-luna, though payments reviews should run on the standard model at least.", about: [reviews, model]}
+      knows:
+        - Payments and auth paths have a model floor that Security approved.
+      normal:
+        - Reviews on payments changes run on gpt-6.1-terra.
+      relationships:
+        - {person: dev, note: "routing on-call in Internal Tooling"}
+  - id: dev
+    role: routing-on-call
+    display_name: Dev · Routing on-call, Internal Tooling
+    tone: Helpful, a little defensive about the plugin.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Policy v0.1 keeps review and plan at tier 2 or above. Nothing shipped today."}
+      - id: f-202
+        text: "When a request is turned away, pi-route takes one fallback to another tier. The fallback code is meant to respect the floor; I have never seen it tested under a burst of 429s."
+        requires_evidence_ids: [ev-router-log]
+      - {id: f-203, text: "The Jev engine is in shadow mode: it records a suggestion beside each decision but never applies it."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [policy, floor, shipped, router]}
+      - {fact_id: f-202, when_asked_about: [fallback, 429, retry, throttle]}
+      - {fact_id: f-203, when_asked_about: [jev, engine, shadow, suggestion]}
+    fallback_reply: "Which session and what time? I can read the routing board for you."
+    suggested_questions:
+      - {text: "Did the routing policy change today?", about: [policy]}
+      - {text: "What does pi-route do on a 429?", about: [fallback]}
+      - {text: "Is the Jev engine choosing models now?", about: [jev]}
+    card:
+      background: I am on call for the pi-route plugin and route-policy.yaml in Internal Tooling.
+      responsibilities: [the pi-route plugin, route-policy.yaml, the rules-v1 and jev engines]
+      saw:
+        - {at: "16:05", what: "Provider 429 counts started showing on the routing board."}
+      knows:
+        - pi-route picks a tier per request from the policy; the provider sets the key's limits.
+      normal:
+        - No fallbacks and no 429s on a normal afternoon.
+      relationships:
+        - {person: aisha, note: "approved the payments and auth floors"}
+  - id: aisha
+    role: security-compliance
+    display_name: Aisha · Security & Compliance
+    tone: Formal; wants the floor to hold before anything else.
+    knowledge_scope: [f-301]
+    facts:
+      - {id: f-301, text: "The floor for payments/** and auth/** is a compliance control. No review on those paths may run below tier 2."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [floor, control, compliance, payments, auth]}
+    fallback_reply: "I need to know whether the floor held, and from when it did not."
+    suggested_questions:
+      - {text: "What does the floor require?", about: [floor]}
+    card:
+      background: I approved the model floors for payments and auth in Security & Compliance.
+      responsibilities: [the floor control for payments/** and auth/**]
+      saw:
+        - {at: "16:40", what: "Grace's message about reviews on the cheap model."}
+      knows:
+        - The floor is enforced by the routing plugin, not by Pi.
+      normal:
+        - I hear about routing only at the quarterly control review.
+      relationships:
+        - {person: dev, note: "owns the plugin that enforces the floor"}
+
+evidence:
+  - id: ev-msg-grace
+    component_id: pi-sessions
+    kind: message
+    title: Grace · Payments
+    available_from: {t_virtual_ms: 5400000}
+    generator: {name: message.text, params: {sender: "Grace · Payments", text: "Two Pi reviews on payments changes came back shallow this afternoon, and the footer says gpt-6-luna. Aren't payments reviews floored at the standard model?"}}
+  - id: ev-msg-aisha
+    component_id: pi-route
+    kind: message
+    title: Aisha · Security & Compliance
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Aisha · Security & Compliance", text: "Is the payments floor holding right now? I need a yes or no and the time it stopped."}}
+  - id: ev-routing
+    component_id: pi-route
+    kind: dashboard
+    title: "pi-route routing board: requests by tier, below-floor, provider 429s"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: routing}}
+  - id: ev-below-floor
+    component_id: pi-route
+    kind: metric
+    title: Floor-path requests sent below their floor
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: below_floor}}
+  - id: ev-fallbacks
+    component_id: pi-route
+    kind: metric
+    title: pi-route fallbacks
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: fallbacks}}
+  - id: ev-router-log
+    component_id: pi-route
+    kind: log
+    title: pi-route log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: router_log}}
+  - id: ev-router-429-log
+    component_id: pi-route
+    kind: log
+    title: pi-route 429 log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-route, source: router_429_log}}
+  - id: ev-provider-status
+    component_id: openrouter
+    kind: dashboard
+    title: "OpenRouter key status: limits and recent outcomes"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: status}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: "Pi sessions: tasks sent, ok, rate-limited"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-jev-suggestions
+    component_id: route-decisions
+    kind: table_sample
+    title: "route_decisions: engine and Jev suggestion, payments/** (latest)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, session, path, engine, jev_suggestion]
+        rows:
+          - ["16:27:14", "dev-grace/rev-2", "payments/refunds", rules-v1, "gpt-6-luna (cheaper: diff < 40 lines)"]
+          - ["16:12:03", "dev-grace/rev-1", "payments/refunds", rules-v1, "gpt-6-luna (cheaper: diff < 40 lines)"]
+          - ["14:41:55", "dev-ola/rev-1", "payments/ledger", rules-v1, "gpt-6-luna (cheaper: diff < 40 lines)"]
+        note: "jev_suggestion is recorded in shadow mode beside every decision since Monday."
+  - id: ev-spend
+    component_id: agent-spend
+    kind: metric
+    title: Agent Spend meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: agent-spend, source: spend}}
+
+actions: []
