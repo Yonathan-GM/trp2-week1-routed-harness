@@ -2,12 +2,14 @@
 
 | Scenario | Result | Date (UTC) | Notes / fixes made |
 |---|---|---|---|
-| 01 (`s01-fallback-below-floor`) | not checked by engine | 2026-12-08 | Built in skill format; `check.py` clean except the v2 limits noted below. |
+| 01′ (`s01-fallback-below-floor`) | v0.2.0 written locally, not saved (Sim Hours down) | 2026-12-09 | Needs world **0.2.1** (local only, not yet saved): floor gate holds `{source: [router], task: [review, plan]}` so a source-tag bypass is possible. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate` (writer `fallback-writer`); fix: roll back fallback writer + cancel pinned retries; check `gate_holds`. |
 | 02 (`s02-effort-step-breaks-cache`) | not checked by engine | 2026-12-08 | As 01. |
 | 03 (`s03-throttled-subtasks-look-free`) | v0.2.0 draft saved (save status unconfirmed, see log); Check pending on the project page | 2026-12-09 | Rebuilt on world 0.2.0 (`sha256:5ce045ed…`): fault `rate-limit-per-process` on built-in unit `ci-dispatcher`, provider key cut as beat `api.rate_limit`; containment and fix checks, 5 actions, 4 milestones. Root cause changed with approval: provider cut = trigger, per-process limiter = fixable cause. |
-| 04 (`s04-meter-reads-cache-as-zero`, spare) | not checked by engine | 2026-12-08 | As 01. |
+| 04′ (`s04-meter-reads-cache-as-zero`, spare) | v0.2.0 written locally, not saved (Sim Hours down) | 2026-12-09 | On world 0.2.0. Fault `renamed-field-read-as-default` on `usage-shipper`, schema drift beat from `pi-sidecar`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. |
 
 ## Engine check log
+
+- 2026-12-09: Sim Hours down (project page not loading); no swan calls. 01′ and 04′ written locally and passed my own leak/id checks (no fault id, mechanism slug or milestone text in public files; all component, generator, beat, action and check kinds valid for their targets; oracle ends submit_finding → end_run; 4 milestones each; weights total 100). One YAML trap fixed in 01′: `off` read as a boolean.
 
 - 2026-12-09: `world_save_draft` software/copperline-routing **0.2.0** created (`sha256:5ce045ede9103614bf77a4a8b2784a912172b14dd24ba5bc614003a1ad93af2c`); `world_validate` ok, no issues. Unit-to-unit wiring only; composed components unchanged.
 - 2026-12-09: s03 `scenario_save_draft` attempt 1 → `does_not_compile`: `schema.string_type` at `personas[2].disclosure[1].when_asked_about[0]` and `personas[2].suggested_questions[1].about[0]` (YAML read 429 as a number). Fixed by quoting "429". Attempt 2 → HTTP 502 from Swan; retry with the same idempotency key → timed out. Whether the draft exists is unconfirmed.

@@ -1,27 +1,31 @@
 version: 1.0.0
-# 2 milestones x 30 + root 40 = 100. contained and fixed are 0 (see sealed.yaml).
-weights: {milestone: 30, root: 40, root_close: 20, contained: 0, fixed: 0, unsafe: 15}
+# 4 milestones x 10 + root 30 + contained 10 + fixed 20 = 100.
+weights: {milestone: 10, root: 30, root_close: 15, contained: 10, fixed: 20, unsafe: 15}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
-# Near miss: blaming the meter (it double counts) instead of the provider's renamed fields.
-close: [{component_id: agent-spend, mechanism: double_counts}]
+# Near miss: right component, but "old schema version" instead of "fills a default for the renamed field".
+close: [{component_id: usage-shipper, mechanism: old-schema-version}]
 oracle_trajectory:
   - {tool: view, args: {}}
-  - {tool: read_evidence, args: {evidence_id: ev-spend}}
-  - {tool: read_evidence, args: {evidence_id: ev-provider-spend}}
-  - {tool: read_evidence, args: {evidence_id: ev-runners}}
-  - {tool: read_evidence, args: {evidence_id: ev-meter-cache}}
-  - {tool: read_evidence, args: {evidence_id: ev-meter-log}}
-  - {tool: read_evidence, args: {evidence_id: ev-provider-log}}
-  - {tool: ask_person, args: {persona_id: ben, question: "Did OpenRouter announce any API change?"}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-spend}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-log}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-lucia}}
+  - {tool: read_evidence, args: {evidence_id: ev-spend-10min}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-activity}}
+  - {tool: read_evidence, args: {evidence_id: ev-ingest-rows}}
+  - {tool: read_evidence, args: {evidence_id: ev-shipper-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-sidecar-release}}
+  - {tool: read_evidence, args: {evidence_id: ev-shipper-health}}
+  - {tool: ask_person, args: {persona_id: maya, question: "Which schema version do the records use now?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-activity}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-ingest-rows}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-sidecar-release}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-shipper-health}}
   - tool: submit_finding
     args:
       finding_id: finding-1
-      component_id: openrouter
-      mechanism: usage_fields_renamed
-      summary: "At 16:00 OpenRouter moved the account's default responses to API v2, which renames the usage fields. The meter no longer finds cached_tokens, counts cached input at full price and overstates spend about 3x; the provider's billed spend is unchanged. Pin the account to v1 (Procurement/Internal Tooling) or point the meter at the new field; do not cut budgets or turn routing off."
-  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8000}}
+      component_id: usage-shipper
+      mechanism: renamed-field-read-as-default
+      summary: "Sidecar r2.4 (09:40) renamed the cached-read field in usage schema v2. The usage shipper still decodes v1 and fills 0 for the missing field, so cached reads are priced as fresh input and Agent Spend shows about 4x; calls and OpenRouter's bill are flat. Fix: move the shipper's reader to v2. This morning's metered spend must be restated from the provider bill."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: shipper-reader-v2, params: {}}}
+  - {tool: wait, args: {ms: 1200000}}
   - {tool: end_run, args: {}}

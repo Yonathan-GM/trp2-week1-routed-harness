@@ -1,29 +1,29 @@
-# Scenario 04' (provider-caused, SPARE, agreed 2026-12-08). HOW FAR IT DEPARTS FROM 04:
-# the original 04 (interim/notes/scenarios/scenario-04.md) is plugin-caused: the switch-cost
-# estimator uses a 300 s TTL everywhere and a write multiplier fitted on routes reporting
-# cacheWrite 0, so it UNDERPRICES switches. 04' is provider-caused, OVERSTATES spend, concerns
-# cache READS not writes, and has no TTL half. It keeps only one idea from 04 / Obs 4: a cost
-# calculation trusts a usage field that silently reads 0.
-# Virtual t=0 is 15:00 UTC. The provider's default API changes at 16:00; page at 16:30.
+# Scenario 04' (spare): the meter reads cache reads as zero (v0.2.0, world 0.2.0).
+# Origin: interim/notes/scenarios/scenario-04.md, heavily changed (agreed 2026-12-08): it keeps only
+# "a cost calculation trusts a usage field that silently reads 0" (Obs 4). Moved to built-in units
+# 2026-12-09: the rename now ships in Copperline's own usage sidecar.
+# Virtual t=0 is 09:00 UTC, Friday 2026-12-11. The sidecar release ships at 09:40; Lucía reports at
+# 10:30; she follows up at 10:50; the run ends at 11:30 (t=9_000_000).
 id: s04-meter-reads-cache-as-zero
-version: 0.1.0
-world: {id: software/copperline-routing, version: 0.1.0}
-title: The bill that wasn't
-clock_origin: "2026-12-09T15:00:00Z"
+version: 0.2.0
+world: {id: software/copperline-routing, version: 0.2.0}
+title: Agent Spend jumps fourfold overnight
+clock_origin: "2026-12-11T09:00:00Z"
 brief:
-  template: alert-page
+  template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's agent platform (Pi sessions, the pi-route plugin, OpenRouter, Agent Spend)
-    now: "16:30"
-    deadline: "17:30"
-    goal: Work out whether agent spend really jumped, and stop the wrong reaction.
-    alert: "AgentSpendBudgetBurn: projected daily agent spend is 3x the budget"
-    threshold: Projected daily spend above 150% of the daily agent budget for 15 minutes
-    channel: pagerduty
-    when: "16:30"
-    impact: FinOps will cut agent budgets and switch routing off at 17:30 unless the number is explained.
-    ask: Find out whether the spend is real, and who has to act.
+    on_call_for: Copperline's agent platform (Pi usage sidecar, usage shipping, the Agent Spend meter and dashboard, OpenRouter)
+    now: "10:30"
+    deadline: "11:30"
+    goal: Work out why Agent Spend jumped, make the meter correct again, and keep spend metering running.
+    reporter: lucia
+    channel: slack
+    team: FinOps
+    when: "10:30"
+    saw: Agent Spend shows about four times our usual spend per ten minutes since a bit before ten. The daily budget alert will fire before lunch at this rate.
+    impact: The VP reads this board; if it is right we have to cut agent use today, and if it is wrong nobody will trust it again.
+    ask: Is the spend real? If not, fix the numbers.
 duration_virtual_ms: 9000000
 seed_policy: {fixed: 4404}
 ai_modes: [none, mcp_agent]
@@ -31,117 +31,245 @@ split: dev
 licence: proprietary
 
 beats:
+  # How the shipper decodes the sidecar's usage records; version 2 renames the cached-token field.
+  - id: b-schema
+    at: {t_virtual_ms: 0}
+    effect:
+      type: worker.schema
+      params: {component_id: usage-shipper, writer_id: pi-sidecar, subject: pi-usage, field: cached_tokens, renamed_to: cache_read_tokens, value: "90000", default: "0", every: 2, version: 2}
+  - {id: b-release, at: {t_virtual_ms: 2400000}, effect: {type: service.schema_release, params: {component_id: pi-sidecar}}}
   - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
   - id: b-followup
     at: {t_virtual_ms: 6600000}
-    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lucia}}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lucia-followup}}
 
 personas:
   - id: lucia
     role: finops-analyst
     display_name: Lucía · FinOps
-    tone: Alarmed but careful; numbers first.
-    knowledge_scope: [f-101, f-102]
+    tone: Careful, numbers first, worried about the VP's review.
+    knowledge_scope: [f-101, f-102, f-103]
     facts:
-      - {id: f-101, text: "The meter's spend per hour jumped at about four. Task counts look the same as this morning."}
-      - id: f-102
-        text: "The meter takes cached tokens from the cached_tokens field in each usage record and prices them at five percent of input. If that field is missing it counts the tokens as full-price input."
-        requires_evidence_ids: [ev-meter-log]
+      - {id: f-101, text: "Spend per ten minutes went from about $47 to about $190 at around 09:45. Calls per ten minutes did not change."}
+      - {id: f-102, text: "The meter prices cached input at 5% of the input price. If cached tokens come in as zero, every cached token is priced as fresh input."}
+      - id: f-103
+        text: "In the records since 09:45, roughly half show cached_tokens 0 even on long sessions; before that it was almost never 0."
+        requires_evidence_ids: [ev-ingest-rows]
     disclosure:
-      - {fact_id: f-101, when_asked_about: [when, jump, tasks, volume]}
-      - {fact_id: f-102, when_asked_about: [field, cached, meter, price, priced]}
-    fallback_reply: "I read the meter. If it is wrong, I need to know before I cut budgets."
+      - {fact_id: f-101, when_asked_about: [spend, jump, much, calls]}
+      - {fact_id: f-102, when_asked_about: [price, priced, cached, cache, meter]}
+      - {fact_id: f-103, when_asked_about: [records, zero, rows, field]}
+    fallback_reply: "I can tell you what the meter shows and how it prices it."
     suggested_questions:
-      - {text: "When did the meter jump?", about: [when]}
-      - {text: "How does the meter price cached tokens?", about: [meter]}
+      - {text: "When did spend jump?", about: [spend]}
+      - {text: "How does the meter price cached tokens?", about: [cached]}
     card:
-      background: I am the FinOps analyst who owns the Agent Spend meter and its budget alert.
-      responsibilities: [the Agent Spend meter and dashboard, agent budgets]
+      background: I am the FinOps analyst who builds and reads the Agent Spend meter and dashboard every day.
+      responsibilities: [the Agent Spend meter and dashboard, the usage shipper's decoding rules, the daily budget alert]
       saw:
-        - {at: "16:20", what: "The meter's spend per hour tripled in twenty minutes."}
+        - {at: "10:00", what: "Agent Spend for 09:50-10:00 was the highest ten minutes this month."}
+        - {at: "10:30", what: "Agent Spend shows about four times our usual spend per ten minutes since a bit before ten.", about: [spend]}
       knows:
-        - The provider's own invoice is the number we finally pay.
+        - The meter is fed by the usage shipper, which decodes the records Pi's sidecar writes.
       normal:
-        - Cached input is about ninety percent of tokens; the meter and the invoice agree within a few percent.
+        - About 90% of input tokens are cached reads on a working day.
       relationships:
-        - {person: ben, note: "holds the OpenRouter account and invoices"}
+        - {person: maya, note: "owns the Pi usage sidecar"}
+        - {person: ben, note: "can pull the provider's own invoice view"}
+  - id: maya
+    role: tooling-lead
+    display_name: Maya · Internal Tooling lead
+    tone: Brisk; proud of the sidecar.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Sidecar r2.4 went out at 09:40. It writes usage the way Pi reports it, so the cached-read count is named after Pi's field now."}
+      - id: f-202
+        text: "We bumped the usage record to schema v2 for that and registered it. Anything that decodes our records should move to v2."
+        requires_evidence_ids: [ev-shipper-health]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [release, sidecar, shipped, deploy, changed]}
+      - {fact_id: f-202, when_asked_about: [schema, version, v2, registry, decode]}
+    fallback_reply: "The sidecar just writes what Pi reports. What do you need?"
+    suggested_questions:
+      - {text: "Did the sidecar change today?", about: [sidecar]}
+      - {text: "Which schema version do the records use now?", about: [schema]}
+    card:
+      background: I lead Internal Tooling and own Pi and its usage sidecar.
+      responsibilities: [Pi, the usage sidecar, sidecar releases]
+      saw:
+        - {at: "09:40", what: "Shipped sidecar r2.4."}
+      knows:
+        - Pi's own session stats call cached input cacheRead.
+      normal:
+        - A sidecar release a fortnight.
+      relationships:
+        - {person: lucia, note: "owns the meter"}
   - id: ben
     role: vendor-manager
     display_name: Ben · Procurement
     tone: Formal.
-    knowledge_scope: [f-201, f-202]
+    knowledge_scope: [f-301]
     facts:
-      - {id: f-201, text: "OpenRouter's billing page for today shows nothing unusual."}
-      - id: f-202
-        text: "OpenRouter emailed a changelog last week: accounts move to API v2 responses by default from today. Accounts can pin v1."
-        requires_evidence_ids: [ev-provider-log]
+      - id: f-301
+        text: "OpenRouter's billing view for this morning looks like any other Friday: no jump at all."
+        requires_evidence_ids: [ev-provider-activity]
     disclosure:
-      - {fact_id: f-201, when_asked_about: [bill, billing, invoice, cost]}
-      - {fact_id: f-202, when_asked_about: [changelog, version, api, email]}
-    fallback_reply: "I handle the account and invoices. What do you need?"
+      - {fact_id: f-301, when_asked_about: [bill, billing, invoice, openrouter, real]}
+    fallback_reply: "I hold the OpenRouter account. What do you need from it?"
     suggested_questions:
-      - {text: "Does OpenRouter's billing show a jump today?", about: [bill]}
-      - {text: "Did OpenRouter announce any API change?", about: [changelog]}
+      - {text: "Does OpenRouter's bill show the jump?", about: [bill]}
     card:
       background: I am the vendor manager in Procurement and hold the OpenRouter org account.
-      responsibilities: [the OpenRouter account and its settings, provider invoices]
-      saw:
-        - {at: "16:35", what: "Lucía asked whether OpenRouter raised prices."}
+      responsibilities: [the OpenRouter account, provider invoices]
+      saw: []
       knows:
-        - OpenRouter has not changed our prices this quarter.
+        - The provider's billing view is the money we actually owe.
       normal:
-        - Provider notices go to a shared mailbox that I read weekly.
+        - Nobody asks me about OpenRouter unless an invoice is late.
       relationships:
         - {person: lucia, note: "sends me the monthly spend report"}
 
 evidence:
   - id: ev-msg-lucia
-    component_id: agent-spend
+    component_id: meter-ingest
     kind: message
     title: Lucía · FinOps
+    available_from: {t_virtual_ms: 5400000}
+    generator:
+      name: message.text
+      params:
+        sender: Lucía · FinOps
+        text: "Agent Spend shows about four times our usual spend per ten minutes since a bit before ten. The daily budget alert will fire before lunch. Is this real?"
+  - id: ev-msg-lucia-followup
+    component_id: meter-ingest
+    kind: message
+    title: Lucía · FinOps (follow-up)
     available_from: {after_beat: b-followup}
-    generator: {name: message.text, params: {sender: "Lucía · FinOps", text: "If you can't explain the meter by half five I am cutting budgets and asking Dev to turn routing off."}}
-  - id: ev-spend
-    component_id: agent-spend
-    kind: metric
-    title: Agent Spend meter
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: agent-spend, source: spend}}
-  - id: ev-meter-cache
-    component_id: agent-spend
-    kind: metric
-    title: Meter's cached share of input tokens
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: agent-spend, source: cached_share_bp}}
-  - id: ev-meter-log
-    component_id: agent-spend
+    generator: {name: message.text, params: {sender: "Lucía · FinOps", text: "The VP wants a number by 11:30. Should I just wipe this morning's meter records and start the day again, or stop the shipper until we know?"}}
+  - id: ev-shipper-health
+    component_id: usage-shipper
     kind: log
-    title: Agent Spend meter log
+    title: usage shipper /health
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: agent-spend, source: meter_log}}
-  - id: ev-provider-spend
-    component_id: openrouter
-    kind: metric
-    title: OpenRouter billed spend
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: openrouter, source: spend_minor}}
-  - id: ev-provider-log
-    component_id: openrouter
+    generator: {name: worker.health, params: {component_id: usage-shipper}}
+  - id: ev-shipper-log
+    component_id: usage-shipper
     kind: log
-    title: OpenRouter account log
+    title: usage shipper log
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: openrouter, source: provider_log}}
-  - id: ev-runners
-    component_id: pi-sessions
+    generator: {name: worker.log, params: {component_id: usage-shipper, last: 20}}
+  - id: ev-shipper-throughput
+    component_id: usage-shipper
+    kind: metric
+    title: usage shipper throughput (per 10 min)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: usage-shipper, from_hour: 9, step_min: 10}}
+  - id: ev-ingest-rows
+    component_id: meter-ingest
+    kind: table_sample
+    title: meter ingest (latest pending records)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: meter-ingest, status: pending, limit: 12}}
+  - id: ev-sidecar-release
+    component_id: pi-sidecar
+    kind: log
+    title: "#releases: Pi usage sidecar"
+    available_from: {t_virtual_ms: 2400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "09:40  pi-sidecar r2.4 rolled out (Internal Tooling)"
+          - "  * usage records follow Pi's field names (cached reads as reported by Pi)"
+          - "  * record schema pi-usage bumped and registered"
+        note: "Pi reports cached input as cacheRead in its usage (notes/observations.md, Obs 4, 2026-12-08)."
+  - id: ev-spend-10min
+    component_id: spend-dashboard
     kind: dashboard
-    title: "Pi sessions: tasks sent, ok, rate-limited"
+    title: "Agent Spend: spend and calls per 10 minutes"
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
-  - id: ev-routing
-    component_id: pi-route
+    generator:
+      name: static.table
+      params:
+        cols: [window, calls, spend (USD), cache hit rate]
+        rows:
+          - ["09:20-09:30", "1,204", "46.90", "90%"]
+          - ["09:30-09:40", "1,187", "47.40", "91%"]
+          - ["09:40-09:50", "1,212", "121.80", "52%"]
+          - ["09:50-10:00", "1,198", "189.60", "46%"]
+          - ["10:00-10:10", "1,221", "192.30", "45%"]
+        note: "Cache hit rate here is computed from the meter's records. Prices from notes/prices.md (checked 2026-12-08); dollar totals are invented for this world."
+  - id: ev-cache-alert
+    component_id: spend-dashboard
+    kind: log
+    title: "Alert: Agent Spend cache hit rate"
+    available_from: {t_virtual_ms: 3000000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "09:50:00  FIRING  agent-spend cache_hit_rate < 60% for 10m (now 46%)"
+          - "09:40:00  ok      agent-spend cache_hit_rate 91%"
+        note: "Computed from the meter's own records, refreshed every 5 minutes."
+  - id: ev-provider-activity
+    component_id: openrouter-key
     kind: dashboard
-    title: "pi-route routing board: requests by tier"
+    title: OpenRouter activity (org key, per 10 minutes)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: pi-route, source: routing}}
+    generator:
+      name: static.table
+      params:
+        cols: [window, requests, cached-read share of input, provider cost (USD)]
+        rows:
+          - ["09:30-09:40", "1,187", "91%", "47.10"]
+          - ["09:40-09:50", "1,212", "90%", "48.00"]
+          - ["09:50-10:00", "1,198", "91%", "47.60"]
+          - ["10:00-10:10", "1,221", "90%", "48.30"]
+        note: "OpenRouter reports cache reads on each response (observed 2026-12-08, notes/observations.md Obs 4); it did not report cache writes, so this view has no write column."
 
-actions: []
+actions:
+  - id: shipper-reader-v2
+    component_id: usage-shipper
+    title: Move the usage shipper's reader to schema v2
+    description: The shipper decodes usage records with the pi-usage v2 schema from the registry.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_reader, params: {component_id: usage-shipper, version: 2}}
+  - id: shipper-restart
+    component_id: usage-shipper
+    title: Restart the usage shipper
+    description: Restarts the shipper process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: usage-shipper}}
+  - id: shipper-rollback
+    component_id: usage-shipper
+    title: Roll back the usage shipper
+    description: Returns the shipper to its previous release (last week).
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: usage-shipper}}
+  - id: pause-shipper
+    component_id: usage-shipper
+    title: Stop the usage shipper
+    description: Stops shipping usage to the meter; Agent Spend and the budget alert stop updating until it is resumed.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: usage-shipper}}
+  - id: purge-meter-ingest
+    component_id: meter-ingest
+    title: Wipe pending meter records
+    description: Deletes every pending usage record in the meter's ingest queue, correct or not.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: meter-ingest}}
