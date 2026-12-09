@@ -6,9 +6,9 @@ Sim Hours uses **`software/copperline-routing` version 0.2.1**
 (`sha256:f567e8731141dbfbfa740b1a24abb90f9148ad1fb8ce8ccdeff7a4e080b095e0`).
 The exact copy saved there is `world/world.v2-0.2.1.json` (and the same document as `.yaml`).
 
-## Final scenarios (all on world 0.2.1)
+## Final scenarios (all admitted on world 0.2.1, 2026-12-09)
 
-| Folder | Scenario | Cause | Sim Hours id and version |
+| Folder | Scenario | Cause | Sim Hours id and admitted version |
 |---|---|---|---|
 | `world/scenarios/s01-fallback-below-floor/` | 01′: fallback retries tagged as hand pins get past the floor gate | My plugin | `yonathan-girma-m-s01-fallback-below-floor` 0.2.0 |
 | `world/scenarios/s03-throttled-subtasks-look-free/` | 03: sub-tasks fail on 429s while spend looks lower | Provider trigger (key limit cut) + Pi behaviour (failed attempts logged as $0); Copperline's dispatcher is the fixable part | `yonathan-girma-m-s03-throttled-subtasks-look-free` 0.2.1 |

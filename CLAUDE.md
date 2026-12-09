@@ -66,6 +66,7 @@ These are commitments the final plugin must keep. PREDICTIONS.md relies on them.
 - [x] Scenarios chosen + drafted: 01 plugin (429 counted as failure), 02 Pi (effort carry),
       03 provider (429s look free), 04 plugin (estimator TTL + write_mult)
 - [x] world.md, SOURCES.md drafted
-- [ ] PREDICTIONS.md (review together)
-- [ ] Sim Hours conversion + Admission
+- [x] PREDICTIONS.md (review together): 03 0.30, 04′ 0.20, 01′ 0.07
+- [x] Sim Hours conversion + Admission: world software/copperline-routing 0.2.1; 01′ v0.2.0,
+      03 v0.2.1, 04′ v0.2.2 all admitted 2026-12-09 (see interim/ADMISSION.md)
 - [ ] Tag interim-submission, make public, submit (Wed 20:00 UTC)

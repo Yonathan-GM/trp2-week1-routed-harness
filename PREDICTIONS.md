@@ -2,7 +2,9 @@
 
 Probability (0 to 1) that each scenario's mechanism happens in my own runs this week.
 Scored at the final against FAILURES.md with a Brier score (Brier 1950), as committed at the
-interim deadline. Scenarios are in `interim/world/scenarios/`.
+interim deadline. The scenarios are the three admitted on Sim Hours world
+`software/copperline-routing` 0.2.1: 01′ (v0.2.0), 03 (v0.2.1) and 04′ (v0.2.2), in
+`interim/world/scenarios/`.
 
 | Scenario | Probability | Reasons | Detection rule |
 |---|---|---|---|

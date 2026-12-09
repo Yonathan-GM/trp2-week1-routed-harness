@@ -1,17 +1,27 @@
 # Admission results
 
-Final scenarios: 01′, 03, 04′, all on world `software/copperline-routing` **0.2.1**. Earlier
-world copies, `package.zip` and scenario 02 are in `interim/notes/archive/` (2026-12-09 cleanup);
-paths in the log below are as they were at the time.
+**All three final scenarios are admitted** on world `software/copperline-routing` **0.2.1**
+(`sha256:f567e873…`). The project page shows "ready to submit" (2026-12-09). Earlier world copies,
+`package.zip` and scenario 02 are in `interim/notes/archive/` (2026-12-09 cleanup); paths in the log
+below are as they were at the time. Admission times are as read from the project page.
 
-| Scenario | Cause | Result | Date (UTC) | Notes / fixes made |
+| Scenario | Cause | Admitted version | Admitted (UTC) | History |
 |---|---|---|---|---|
-| 01′ (`s01-fallback-below-floor`) | **My plugin** (pi-route fallback sent as a hand pin; bypass hypothetical) | **ADMITTED** (v0.2.0 on world 0.2.1, `yonathan-girma-m-s01-fallback-below-floor`, `sha256:d0c65ce5…`; Check run from the project page) | 2026-12-09 ~11:58 | On world **0.2.1**: floor gate holds `{source: [router], task: [review, plan]}` so a source-tag bypass is possible. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate` (writer `fallback-writer`); fix: roll back fallback writer + cancel pinned retries; check `gate_holds`. |
-| 02 (`s02-effort-step-breaks-cache`) | Pi | dropped, never checked; files in `notes/archive/scenarios/` | 2026-12-08 | No admissible mechanism with a fix. |
-| 03 (`s03-throttled-subtasks-look-free`) | **Provider trigger** (key limit cut) + **Pi behaviour** (failed attempts logged as $0, Obs 1); **Copperline dispatcher** (per-replica limiter) is the fixable part | v0.2.0 was **admitted** on world 0.2.0 (reported 2026-12-09 ~10:52 UTC); admission **reset** when world 0.2.1 was saved. Re-saved as **v0.2.1 on world 0.2.1** (`sha256:992bc6d6…`), no warnings; Check pending | 2026-12-09 | Only change in v0.2.1: world reference and version. Fault `rate-limit-per-process` on built-in unit `ci-dispatcher`, provider key cut as beat `api.rate_limit`; containment and fix checks, 5 actions, 4 milestones. Root cause changed with approval: provider cut = trigger, per-process limiter = fixable cause. |
-| 04′ (`s04-meter-reads-cache-as-zero`, spare) | **Usage sidecar** renames a field; the **shipper** reads it as 0 | v0.2.1 **failed** admission (`symptom_not_observed`: both fix checks already passed at the page). Re-saved as **v0.2.2 on world 0.2.1** (`sha256:e28a347c…`), no warnings; Check pending | 2026-12-09 | v0.2.1 changes: world reference and version; Ben gets a second fact (f-302: Copperline pays from OpenRouter's own counts, not the meter), which clears the v0.2.0 `persona_few_facts` warning. Fault `renamed-field-read-as-default` on `usage-shipper`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. |
+| 01′ `yonathan-girma-m-s01-fallback-below-floor` | **My plugin** (pi-route sends its post-429 fallback as a hand pin; the bypass is hypothetical) | **v0.2.0**, `sha256:d0c65ce5…` | 2026-12-09 ~11:58 | Admitted on its first Check. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate`; fix: roll back the fallback writer, then cancel pinned retries; check `gate_holds`. Needed world 0.2.1, whose floor gate holds `{source: [router], task: [review, plan]}`. |
+| 03 `yonathan-girma-m-s03-throttled-subtasks-look-free` | **Provider trigger** (key limit cut) + **Pi behaviour** (failed attempts logged as $0, Obs 1); **Copperline's dispatcher** (per-replica limiter) is the fixable part | **v0.2.1**, `sha256:992bc6d6…` | 2026-12-09 ~12:41 | v0.2.0 was admitted on world 0.2.0 (~10:52); saving world 0.2.1 reset that. v0.2.1 changes only the world reference. Fault `rate-limit-per-process` on `ci-dispatcher`, with the key cut as beat `api.rate_limit`. |
+| 04′ `yonathan-girma-m-s04-meter-reads-cache-as-zero` | **Usage sidecar** renames a field; the **shipper** reads it as 0 | **v0.2.2**, `sha256:e28a347c…` | 2026-12-09 ~14:25 | v0.2.1 **failed** once with `symptom_not_observed` (both fix checks already passed at the page). v0.2.2 moves the fault's `inject_at` from t=0 to t=60_000, after the schema beat; nothing else changed (see the log). v0.2.1 also gave Ben a second fact. Fault `renamed-field-read-as-default` on `usage-shipper`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. |
+
+Dropped: 02 (`s02-effort-step-breaks-cache`, Pi-caused), never checked, because no mechanism with a
+fix carried it. Files in `notes/archive/scenarios/`.
+
+**Admission reports** are not visible to trainees (no job id on the project page). Admission's
+baseline step runs only trivial built-in agents (`baseline-abstain`, `baseline-blame-latest-write`),
+which must all fail. So there is no exploring agent's play to report.
 
 ## Engine check log
+
+- **2026-12-09 ~14:25 UTC.** 04′ v0.2.2 **admitted** on world 0.2.1. The fix to `inject_at` worked; plan B (`notes/plan-b-04.md`) was not needed.
+- **2026-12-09 ~12:41 UTC.** 03 v0.2.1 **admitted** on world 0.2.1.
 
 - **2026-12-09.** 04′ v0.2.1 **failed** admission: "The answer key solves it: the fix checks already pass when the solver is paged (fix check 1 reader_schema_current, fix check 2 fields_read_correctly pass) … symptom_not_observed".
   Diagnosis (likely, not confirmed by the engine): the fault was injected at t=0, the same instant as the `worker.schema` beat that registers schema v2. The fault pins the reader to the version before the rename, so if it ran before the beat it had nothing to pin, and the reader came up on v2.
@@ -53,7 +63,11 @@ paths in the log below are as they were at the time.
 
   So Import & check, and with it the zip upload, cannot yet compile a world v2 with composed components.
 
-## Limits of the skill format for composed components (checked 2026-12-08)
+## Limits of the skill format for composed components (checked 2026-12-08; historical)
+
+These applied to the composed-components-only drafts. The final scenarios work around them by
+putting the faults on built-in units (world 0.2.0+), which do have actions and fix checks.
+
 
 - `scripts/check.py` crashes on a v2 `world.yaml` (it expects v1 connectors). Linted instead on a scratch copy against a catalog that lists our components.
 - The catalogue has no action effect for a composed component's actions (`pause_processes`, `set_plugin_field`, `pin_api_version`), and no grader check on their state. So the agreed unsafe moves and fixes are left out (documented in each `sealed.yaml`), and `fix_checks` are empty. Both `check.py` and the engine report `no_symptom_checks` for that.
