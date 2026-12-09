@@ -11,3 +11,4 @@ runs/tmp/
 # Pi run output (keep only the README)
 logs/*
 !logs/README.md
+tools/

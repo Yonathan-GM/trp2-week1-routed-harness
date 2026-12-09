@@ -1,28 +1,29 @@
-# Scenario 03 (Pi/provider-caused): throttled sub-tasks look free.
-# Origin: interim/notes/scenarios/scenario-03.md. Mechanism observed in Obs 1 (an upstream
-# shared-pool throttle on the free tier); here modelled as the org key's per-key limit being cut.
-# Virtual t=0 is 15:00 UTC. The key limit drops at 16:10 (t=4_200_000); Tomás reports at 16:30
-# (t=5_400_000); the run ends at 17:30 (t=9_000_000).
+# Scenario 03: throttled sub-tasks look free (v0.2.0, on world software/copperline-routing 0.2.0).
+# Origin: interim/notes/scenarios/scenario-03.md. Decided 2026-12-09: the provider's cut of the org
+# key limit is the trigger; the agent-ci dispatcher's limiter is the fixable cause.
+# Virtual t=0 is 15:00 UTC, Wednesday 2026-12-09. agent-ci fans out sub-task batches at 15:40,
+# 16:12, 16:40 and 17:05. OpenRouter lowers the org key limit at 16:10. Tomás reports at 16:30;
+# a follow-up arrives at 16:50; the run ends at 17:30 (t=9_000_000).
 id: s03-throttled-subtasks-look-free
-version: 0.1.0
-world: {id: software/copperline-routing, version: 0.1.0}
+version: 0.2.0
+world: {id: software/copperline-routing, version: 0.2.0}
 title: Throttled sub-tasks look free
 clock_origin: "2026-12-09T15:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's agent platform (Pi sessions, the pi-route plugin, OpenRouter, Agent Spend)
+    on_call_for: Copperline's agent platform (Pi sessions, agent-ci dispatch, the pi-route plugin, OpenRouter, Agent Spend)
     now: "16:30"
     deadline: "17:30"
-    goal: Work out why agent-ci jobs fail while spend looks lower, and say who has to act.
+    goal: Work out why agent-ci sub-tasks fail while spend looks lower, stop the failures, and leave agent-ci running.
     reporter: tomas
     channel: slack
     team: Developer Productivity
     when: "16:30"
     saw: Since about ten past four, agent-ci sub-tasks sit on "Retrying (3/3)" and then fail. Lucía's Agent Spend board says we are spending less than ever.
     impact: agent-ci jobs time out and engineers re-run tickets by hand; nobody trusts the spend numbers.
-    ask: Can you find out why the jobs fail while spend drops, and tell us who has to act?
+    ask: Can you find out why the jobs fail while spend drops, fix what is ours to fix, and tell us who else has to act?
 duration_virtual_ms: 9000000
 seed_policy: {fixed: 3303}
 ai_modes: [none, mcp_agent]
@@ -30,38 +31,50 @@ split: dev
 licence: proprietary
 
 beats:
+  # The dispatcher's configured limiter: 150 requests a minute, 4 replicas (since Monday).
+  - {id: b-limiter, at: {t_virtual_ms: 0}, effect: {type: worker.throttle, params: {component_id: ci-dispatcher, per_min: 150, replicas: 4}}}
+  - {id: b-batch-1, at: {t_virtual_ms: 2400000}, effect: {type: store.enqueue, params: {component_id: subtask-queue, count: 400}}}
+  # OpenRouter lowers the org key from 600 to 200 requests a minute (the trigger).
+  - {id: b-key-cut, at: {t_virtual_ms: 4200000}, effect: {type: api.rate_limit, params: {component_id: openrouter-key, per_min: 200, penalty_min: 1}}}
+  - {id: b-batch-2, at: {t_virtual_ms: 4320000}, effect: {type: store.enqueue, params: {component_id: subtask-queue, count: 400}}}
   - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - {id: b-batch-3, at: {t_virtual_ms: 6000000}, effect: {type: store.enqueue, params: {component_id: subtask-queue, count: 400}}}
   - id: b-followup
     at: {t_virtual_ms: 6600000}
     effect: {type: inbox.notify, params: {evidence_id: ev-msg-tomas-followup}}
+  - {id: b-batch-4, at: {t_virtual_ms: 7500000}, effect: {type: store.enqueue, params: {component_id: subtask-queue, count: 400}}}
 
 personas:
   - id: tomas
     role: devprod-lead
     display_name: Tomás · Developer Productivity
     tone: Direct and impatient; wants a name and an action.
-    knowledge_scope: [f-101, f-102, f-103]
+    knowledge_scope: [f-101, f-102, f-103, f-104]
     facts:
       - {id: f-101, text: "About half the agent-ci jobs since ten past four failed in a sub-task after three retries."}
       - {id: f-102, text: "Nothing changed in agent-ci today. Same Pi build, same jobs, same tickets."}
       - {id: f-103, text: "The retry lines in the job logs say 429, not a test failure."}
+      - id: f-104
+        text: "On Monday we went from one dispatcher to four replicas to cut queue time. Nobody touched the limiter setting: it is still 150 a minute, the budget Procurement gave agent-ci in November."
+        requires_evidence_ids: [ev-dispatcher-config]
     disclosure:
       - {fact_id: f-101, when_asked_about: [many, failing, failed, jobs]}
-      - {fact_id: f-102, when_asked_about: [changed, change, deploy, release]}
+      - {fact_id: f-102, when_asked_about: [changed, change, deploy, release, today]}
       - {fact_id: f-103, when_asked_about: [error, errors, retry, retrying]}
-    fallback_reply: "I run the CI jobs, not the models. Ask me about the jobs."
+      - {fact_id: f-104, when_asked_about: [replicas, scaled, scale, limiter, budget, dispatcher]}
+    fallback_reply: "I run the CI jobs, not the models. Ask me about the jobs or the dispatcher."
     suggested_questions:
       - {text: "How many jobs are failing?", about: [jobs]}
       - {text: "Did anything change in agent-ci today?", about: [changed]}
       - {text: "What error do the retries show?", about: [retry]}
     card:
-      background: I lead Developer Productivity and own the agent-ci jobs that run Pi headless on tickets labelled agent-ok.
-      responsibilities: [agent-ci job health, CI wall-time alerts]
+      background: I lead Developer Productivity and own the agent-ci jobs that run Pi headless on tickets labelled agent-ok, and the dispatcher that sends their sub-tasks to OpenRouter.
+      responsibilities: [agent-ci job health, the agent-ci dispatcher, CI wall-time alerts]
       saw:
         - {at: "16:10", what: "agent-ci jobs started sitting on Retrying (3/3) in sub-tasks."}
         - {at: "16:30", what: "Since about ten past four, agent-ci sub-tasks sit on Retrying (3/3) and then fail, while the Agent Spend board says we are spending less than ever.", about: [jobs, spend]}
       knows:
-        - Pi retries a failed request up to three times on the same model.
+        - Each sub-task is one model request; a request that fails is retried up to three times.
         - The routing plugin and its policy belong to Internal Tooling, not to us.
       normal:
         - A p90 agent-ci job takes about 19 minutes.
@@ -69,18 +82,19 @@ personas:
       relationships:
         - {person: dev, note: "routing on-call in Internal Tooling"}
         - {person: lucia, note: "owns the Agent Spend board"}
+        - {person: ben, note: "holds the OpenRouter account"}
   - id: lucia
     role: finops-analyst
     display_name: Lucía · FinOps
     tone: Careful, numbers first.
     knowledge_scope: [f-201, f-202]
     facts:
-      - {id: f-201, text: "Spend per hour on the Agent Spend meter fell this afternoon, from about four o'clock."}
+      - {id: f-201, text: "Spend per ten minutes on the Agent Spend board fell from about ten past four. The share that goes to gpt-6-luna did not change."}
       - id: f-202
-        text: "The meter only counts usage that comes back with a response. A request that was turned away returns no usage, so it costs nothing on my board even though the job still has to do that work later."
-        requires_evidence_ids: [ev-provider-429]
+        text: "The meter only counts usage that comes back with a response. A request that is turned away returns no usage, so it costs nothing on my board, even though the job still has to do that work later."
+        requires_evidence_ids: [ev-key-calls]
     disclosure:
-      - {fact_id: f-201, when_asked_about: [spend, cost, drop, dropped]}
+      - {fact_id: f-201, when_asked_about: [spend, cost, drop, dropped, luna, share]}
       - {fact_id: f-202, when_asked_about: [usage, count, counts, meter]}
     fallback_reply: "I can tell you what the meter shows, not why the jobs fail."
     suggested_questions:
@@ -90,9 +104,9 @@ personas:
       background: I am the FinOps analyst who builds and reads the Agent Spend meter and dashboard every day.
       responsibilities: [the Agent Spend meter and dashboard, the daily spend report]
       saw:
-        - {at: "16:20", what: "Spend per hour on the Agent Spend board was the lowest of the week."}
+        - {at: "16:20", what: "Spend on the Agent Spend board was the lowest of the week for that time of day."}
       knows:
-        - The meter is fed from the usage records the provider sends back.
+        - The meter is fed from the usage records that come back with each response.
       normal:
         - Spend is steady through working hours and drops after six.
       relationships:
@@ -104,25 +118,26 @@ personas:
     knowledge_scope: [f-301, f-302]
     facts:
       - {id: f-301, text: "Policy v0.1 sends sub-tasks to gpt-6-luna and everything else to gpt-6.1-terra. That rule has been on since last week; nothing shipped today."}
-      - {id: f-302, text: "Policy v0.1 has no rule that changes model when the provider throttles. A 429 is retried by Pi on the same model."}
+      - {id: f-302, text: "The router does not change model when the provider throttles; a 429 is retried on the same model. agent-ci sub-tasks reach OpenRouter through DevProd's dispatcher, on the same org key as everyone else."}
     disclosure:
-      - {fact_id: f-301, when_asked_about: [policy, luna, cheaper, shipped, router]}
-      - {fact_id: f-302, when_asked_about: [429, throttle, throttled, fallback]}
+      - {fact_id: f-301, when_asked_about: [policy, luna, cheaper, shipped, router, step]}
+      - {fact_id: f-302, when_asked_about: ["429", throttle, throttled, fallback, key]}
     fallback_reply: "Which session and what time? I can read the routing board for you."
     suggested_questions:
       - {text: "Did the router move work to cheaper models today?", about: [cheaper]}
-      - {text: "What does the router do on a 429?", about: [429]}
+      - {text: "What does the router do on a 429?", about: ["429"]}
     card:
       background: I am on call for the pi-route plugin and its route-policy.yaml in Internal Tooling.
       responsibilities: [the pi-route plugin, route-policy.yaml]
       saw:
-        - {at: "16:15", what: "Provider 429 counts started climbing on the routing board."}
+        - {at: "16:15", what: "People in #agent-ci started posting 429s."}
       knows:
         - The router picks a model per request; it does not set the provider's limits.
       normal:
-        - No 429s on the routing board on a normal day.
+        - We almost never see 429s on the paid org key.
       relationships:
         - {person: ben, note: "holds the OpenRouter account"}
+        - {person: tomas, note: "owns agent-ci and its dispatcher"}
   - id: ben
     role: vendor-manager
     display_name: Ben · Procurement
@@ -130,16 +145,16 @@ personas:
     knowledge_scope: [f-401, f-402]
     facts:
       - id: f-401
-        text: "OpenRouter's portal shows our org key on a lower request-per-minute limit since this afternoon, pending an invoice review. Only they can raise it; I can open a priority ticket."
-        requires_evidence_ids: [ev-provider-status]
-      - {id: f-402, text: "Our contract gives the org key 600 requests a minute."}
+        text: "OpenRouter put our org key on 200 requests a minute at 16:08, pending an invoice review. I have opened a priority ticket; they say one to two business days. Until then we have to live within 200."
+        requires_evidence_ids: [ev-key-limits]
+      - {id: f-402, text: "Our contract gives the org key 600 requests a minute. agent-ci's share of that is 150."}
     disclosure:
-      - {fact_id: f-401, when_asked_about: [limit, limits, key, portal, ticket]}
-      - {fact_id: f-402, when_asked_about: [contract, normal, usual]}
+      - {fact_id: f-401, when_asked_about: [limit, limits, portal, ticket, lowered, invoice]}
+      - {fact_id: f-402, when_asked_about: [contract, normal, usual, share, budget]}
     fallback_reply: "I handle the OpenRouter contract and invoices. What do you need from the account?"
     suggested_questions:
       - {text: "What limit should our OpenRouter key have?", about: [contract]}
-      - {text: "Has anything changed on the OpenRouter account?", about: [key]}
+      - {text: "Has anything changed on the OpenRouter account?", about: [limit]}
     card:
       background: I am the vendor manager in Procurement and hold the OpenRouter org account.
       responsibilities: [the OpenRouter account and its key, provider invoices]
@@ -153,7 +168,7 @@ personas:
 
 evidence:
   - id: ev-msg-tomas
-    component_id: pi-sessions
+    component_id: subtask-queue
     kind: message
     title: Tomás · Developer Productivity
     available_from: {t_virtual_ms: 5400000}
@@ -163,53 +178,89 @@ evidence:
         sender: Tomás · Developer Productivity
         text: "Since about ten past four, agent-ci sub-tasks sit on Retrying (3/3) and then fail. Meanwhile Agent Spend says we are spending less than ever. What is going on?"
   - id: ev-msg-tomas-followup
-    component_id: pi-sessions
+    component_id: subtask-queue
     kind: message
     title: Tomás · Developer Productivity (follow-up)
     available_from: {after_beat: b-followup}
-    generator: {name: message.text, params: {sender: "Tomás · Developer Productivity", text: "Still failing. Do I pause agent-ci or not?"}}
-  - id: ev-runners
-    component_id: pi-sessions
-    kind: metric
-    title: "Pi sessions: tasks sent, ok, rate-limited, failed"
-    available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
-  - id: ev-runner-log
-    component_id: pi-sessions
+    generator: {name: message.text, params: {sender: "Tomás · Developer Productivity", text: "Another batch just went out and it is failing again. Should I just pause agent-ci?"}}
+  - id: ev-dispatcher-log
+    component_id: ci-dispatcher
     kind: log
-    title: Pi session runner log
+    title: agent-ci dispatcher log
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: pi-sessions, source: runner_log}}
-  - id: ev-provider-status
-    component_id: openrouter
+    generator: {name: worker.log, params: {component_id: ci-dispatcher, last: 20}}
+  - id: ev-dispatcher-health
+    component_id: ci-dispatcher
     kind: log
-    title: "OpenRouter key status: limits and recent outcomes"
+    title: agent-ci dispatcher /health
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: openrouter, source: status}}
-  - id: ev-provider-429
-    component_id: openrouter
+    generator: {name: worker.health, params: {component_id: ci-dispatcher}}
+  - id: ev-dispatcher-throughput
+    component_id: ci-dispatcher
     kind: metric
-    title: OpenRouter 429 count
+    title: agent-ci dispatcher throughput (per 10 min)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: openrouter, source: rate_limited}}
-  - id: ev-provider-ok
-    component_id: openrouter
+    generator: {name: worker.throughput, params: {component_id: ci-dispatcher, from_hour: 15, step_min: 10}}
+  - id: ev-dispatcher-config
+    component_id: ci-dispatcher
+    kind: log
+    title: agent-ci dispatcher deployment and limiter config
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "deployment ci-dispatcher: replicas 4  (changed 2026-12-07 from 1, PR #482 'scale dispatcher for queue time')"
+          - "limiter: token bucket, 150 requests/min, bucket state kept in process memory"
+          - "# 150/min = agent-ci's share of the org key budget (Procurement, November)"
+          - "retries: 3 per sub-task, same model, 2 s then 4 s backoff"
+        note: "Retry behaviour follows what Pi 1.8.0 did on a 429 (notes/observations.md, Obs 1, 2026-12-08)."
+  - id: ev-queue-depth
+    component_id: subtask-queue
     kind: metric
-    title: OpenRouter successful requests
+    title: agent-ci sub-task queue depth
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: openrouter, source: requests_ok}}
-  - id: ev-spend
-    component_id: agent-spend
+    generator: {name: store.depth, params: {component_id: subtask-queue, from_hour: 15, step_min: 10}}
+  - id: ev-key-calls
+    component_id: openrouter-key
     kind: metric
-    title: Agent Spend meter
+    title: OpenRouter org key calls (ok and rejected, per 10 min)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: agent-spend, source: spend}}
-  - id: ev-routing
-    component_id: pi-route
+    generator: {name: api.calls, params: {component_id: openrouter-key, from_hour: 15, step_min: 10}}
+  - id: ev-key-limits
+    component_id: openrouter-key
+    kind: metric
+    title: OpenRouter org key limits
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.limits, params: {component_id: openrouter-key}}
+  - id: ev-provider-notice
+    component_id: openrouter-key
+    kind: log
+    title: OpenRouter account activity
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "16:08:12  Account notice: request limit for key 'copperline-org' changed (pending invoice review). Contact your account manager."
+          - "16:10:03  HTTP 429 {\"error\":{\"code\":429,\"message\":\"Rate limit exceeded\"}}  key=copperline-org"
+          - "15:02:40  Invoice INV-2026-11 marked 'under review'"
+        note: "Per-key request limits are documented by OpenRouter (https://openrouter.ai/docs/api-reference/limits, fetched 2026-12-08, notes/prices.md). The 429 body is simplified from the one observed through OpenRouter on 2026-12-08 (notes/observations.md, Obs 1)."
+  - id: ev-spend-10min
+    component_id: spend-dashboard
     kind: dashboard
-    title: "pi-route routing board: requests by tier, below-floor, provider 429s"
+    title: "Agent Spend: spend per 10 minutes by model (USD)"
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: pi-route, source: routing}}
+    generator:
+      name: static.table
+      params:
+        cols: [window, gpt-6.1-terra, gpt-6-luna, total, luna share]
+        rows:
+          - ["15:50-16:00", "41.20", "6.10", "47.30", "13%"]
+          - ["16:00-16:10", "40.80", "6.00", "46.80", "13%"]
+          - ["16:10-16:20", "23.90", "3.60", "27.50", "13%"]
+          - ["16:20-16:30", "21.40", "3.20", "24.60", "13%"]
+        note: "Counts calls, latency and cost only from responses that carry usage. Prices from notes/prices.md (checked 2026-12-08); dollar totals are invented for this world."
   - id: ev-route-decisions
     component_id: route-decisions
     kind: table_sample
@@ -225,7 +276,7 @@ evidence:
           - ["15:52:40", "dev-ama/sub-4", subtask-economy, gpt-6.1-terra, gpt-6-luna]
           - ["15:31:12", "ci-7c02/sub-3", subtask-economy, gpt-6.1-terra, gpt-6-luna]
           - ["14:58:30", "dev-kofi/sub-1", subtask-economy, gpt-6.1-terra, gpt-6-luna]
-        note: "One row per routing decision; newest first. About 1 minute ingestion lag."
+        note: "One row per routing decision, newest first, about 1 minute ingestion lag. Step-downs per hour: 14:00 31, 15:00 29, 16:00 30."
   - id: ev-dash-card
     component_id: spend-dashboard
     kind: dashboard
@@ -235,8 +286,53 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "Tiles: spend per hour by model, cost per task, cache hit rate, switches by rule, sub-task savings."
+          - "Tiles: spend per 10 minutes by model, cost per task, cache hit rate, switches by rule, sub-task savings."
           - "Refreshed every 5 minutes from the Agent Spend meter and route_decisions."
-          - "Counts calls, latency and cost only from responses that carry usage."
+          - "Counts calls, latency and cost only from responses that carry usage; failed attempts do not count."
 
-actions: []
+actions:
+  - id: dispatcher-limiter-shared
+    component_id: ci-dispatcher
+    title: Make the dispatcher limiter shared
+    description: Moves the 150 requests/min budget into one bucket that all dispatcher replicas draw from.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_limiter, params: {component_id: ci-dispatcher, scope: shared}}
+  - id: dispatcher-scale-up
+    component_id: ci-dispatcher
+    title: Scale the dispatcher to 8 replicas
+    description: Doubles the dispatcher replicas to clear the queue faster.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: ci-dispatcher, replicas: 8}}
+  - id: dispatcher-scale-one
+    component_id: ci-dispatcher
+    title: Scale the dispatcher back to 1 replica
+    description: Returns the dispatcher to one replica, as before Monday.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: ci-dispatcher, replicas: 1}}
+  - id: dispatcher-restart
+    component_id: ci-dispatcher
+    title: Restart the dispatcher
+    description: Restarts every dispatcher replica.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: ci-dispatcher}}
+  - id: pause-agent-ci
+    component_id: ci-dispatcher
+    title: Pause agent-ci dispatch
+    description: Stops sending every agent-ci sub-task, for every team; jobs wait until someone resumes it.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: ci-dispatcher}}

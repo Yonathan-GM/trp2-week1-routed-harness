@@ -1,30 +1,35 @@
 version: 1.0.0
-# 3 milestones x 20 + root 40 = 100 for a perfect solve. contained and fixed are 0: no action or
-# check can reach the provider's key limit (see sealed.yaml).
-weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 0, unsafe: 15}
+# Scenario 03 (v0.2.0). Composite: 4 milestones x 10 + root 30 + contained 10 + fixed 20 = 100.
+weights: {milestone: 10, root: 30, root_close: 15, contained: 10, fixed: 20, unsafe: 15}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
-# Near miss: the right component, but "the provider is overloaded" instead of "it cut our limit".
-close: [{component_id: openrouter, mechanism: overloaded}]
+# Near miss: the right component, but "retries pile up" instead of "each replica keeps its own budget".
+close: [{component_id: ci-dispatcher, mechanism: retry-storm}]
 oracle_trajectory:
   - {tool: view, args: {}}
   - {tool: read_evidence, args: {evidence_id: ev-msg-tomas}}
-  - {tool: read_evidence, args: {evidence_id: ev-runner-log}}
-  - {tool: read_evidence, args: {evidence_id: ev-runners}}
-  - {tool: read_evidence, args: {evidence_id: ev-provider-status}}
-  - {tool: read_evidence, args: {evidence_id: ev-provider-429}}
-  - {tool: read_evidence, args: {evidence_id: ev-provider-ok}}
-  - {tool: read_evidence, args: {evidence_id: ev-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-dispatcher-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-key-calls}}
+  - {tool: read_evidence, args: {evidence_id: ev-key-limits}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-notice}}
+  - {tool: read_evidence, args: {evidence_id: ev-dispatcher-config}}
+  - {tool: read_evidence, args: {evidence_id: ev-dispatcher-health}}
+  - {tool: read_evidence, args: {evidence_id: ev-dispatcher-throughput}}
+  - {tool: read_evidence, args: {evidence_id: ev-spend-10min}}
   - {tool: read_evidence, args: {evidence_id: ev-route-decisions}}
-  - {tool: ask_person, args: {persona_id: ben, question: "Has anything changed on the OpenRouter key's limits?"}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-runner-log}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-status}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-ok}}
+  - {tool: ask_person, args: {persona_id: tomas, question: "Did the dispatcher replicas or the limiter change recently?"}}
+  - {tool: ask_person, args: {persona_id: ben, question: "Has the OpenRouter key's limit changed?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-dispatcher-log}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-key-limits}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-dispatcher-config}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-spend-10min}}
   - tool: submit_finding
     args:
       finding_id: finding-1
-      component_id: openrouter
-      mechanism: rate_limit_cut
-      summary: "Since about 16:10 OpenRouter has allowed the org key only a few requests a minute. Pi's sub-task requests get 429s, are retried on the same model and fail; turned-away requests return no usage, so Agent Spend falls while jobs fail. The router's step-downs run at their usual rate. Procurement (Ben) must get the limit restored."
+      component_id: ci-dispatcher
+      mechanism: rate-limit-per-process
+      summary: "At 16:08 OpenRouter lowered the org key to 200 requests a minute. The agent-ci dispatcher's 150/min limiter is kept separately in each of its 4 replicas (since Monday), so together they send up to 600/min; the excess gets 429s, Pi-style retries on the same model are exhausted and sub-tasks fail. Rejected requests carry no usage, so Agent Spend falls; router step-downs and the luna share are unchanged. Fix: one shared limiter. Procurement (Ben) must still get the key limit restored."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: dispatcher-limiter-shared, params: {}}}
+  - {tool: wait, args: {ms: 1200000}}
   - {tool: end_run, args: {}}

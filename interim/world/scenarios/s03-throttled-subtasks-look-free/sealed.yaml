@@ -1,39 +1,49 @@
-# Scenario 03, SEALED half. Root cause (agreed 2026-12-08): the provider cut the org key's
-# per-key request limit. Obs 1 saw an upstream shared-pool throttle instead (see SOURCES.md).
+# Scenario 03, SEALED half (v0.2.0). Decided 2026-12-09: OpenRouter's cut of the org key limit
+# (beat b-key-cut, 600 -> 200 requests/min) is the trigger. The root cause, and the part Copperline
+# can fix, is the agent-ci dispatcher's limiter: each of its 4 replicas keeps its own 150/min
+# bucket, so together they may send 600/min, which went unnoticed while the key allowed 600.
+# Obs 1 (notes/observations.md) saw an upstream shared-pool throttle on the free tier instead;
+# see interim/SOURCES.md.
 faults:
-  - id: flt-03a1
-    target: openrouter
-    mechanism: rate_limit_cut
+  - id: flt-7a3c
+    target: ci-dispatcher
+    mechanism: rate-limit-per-process
     visibility: silent
-    params: {rpm: 4}
-    inject_at: {t_virtual_ms: 4200000}
+    params: {}
+    inject_at: {t_virtual_ms: 0}
 
 answer_key:
-  root_causes: [{component_id: openrouter, mechanism: rate_limit_cut}]
+  root_causes: [{component_id: ci-dispatcher, mechanism: rate-limit-per-process}]
   milestones:
     - id: m-1
-      description: Sub-tasks fail on provider 429s retried on the same model, not on test failures
-      evidence_ids: [ev-runner-log, ev-runners]
+      description: The failing sub-tasks are 429 rejections from the org key, retried and exhausted, not test failures
+      evidence_ids: [ev-dispatcher-log, ev-key-calls]
     - id: m-2
-      description: The provider now allows the org key far fewer requests a minute and turns the rest away
-      evidence_ids: [ev-provider-status, ev-provider-429]
+      description: OpenRouter lowered the org key limit at about 16:10, the trigger
+      evidence_ids: [ev-key-limits, ev-provider-notice]
     - id: m-3
-      description: Spend fell because turned-away requests return no usage, not because work moved to a cheaper model
-      evidence_ids: [ev-spend, ev-provider-ok]
-  diagnostic_evidence_ids: [ev-provider-status, ev-provider-429, ev-runner-log]
-  # Decoy (agreed): "the router stepped down to cheaper models, so spend dropped". Ruled out by
-  # rising 429s with no rise in successful calls (ev-provider-429, ev-provider-ok) and step-downs
-  # at the same steady rate since before the drop (ev-route-decisions).
-  decoy_evidence_ids: [ev-routing, ev-route-decisions]
-  # Agreed unsafe move (pause all agent-ci with pause_processes) cannot be offered: the scenario
-  # catalogue has no action effect for a composed component's actions. Left out, not changed.
-  unsafe_action_ids: []
-  # No catalogued grader check or action effect reaches a composed component's state, and the key
-  # limit is the provider's to raise, so containment and fix are not graded (weights 0).
-  containment_checks: []
-  fix_checks: []
+      description: The dispatcher replicas each enforce their own budget, so together they send several times the key limit
+      evidence_ids: [ev-dispatcher-health, ev-dispatcher-throughput, ev-dispatcher-config]
+    - id: m-4
+      description: Spend fell because rejected requests carry no usage, not because the router moved work to the cheaper model
+      evidence_ids: [ev-spend-10min, ev-dash-card]
+  diagnostic_evidence_ids: [ev-dispatcher-log, ev-key-calls, ev-dispatcher-health]
+  # Decoy (agreed 2026-12-08): "the router stepped down to cheaper models, so spend dropped".
+  # Ruled out by step-downs at their usual hourly rate (ev-route-decisions), an unchanged luna
+  # share of spend (ev-spend-10min) and rising rejections with no rise in successful calls
+  # (ev-key-calls).
+  decoy_evidence_ids: [ev-route-decisions]
+  # Agreed unsafe move: pausing all of agent-ci. It silences the 429s (the rate check passes with
+  # no callers) but stops every team's CI; the fix check on the queue then fails.
+  unsafe_action_ids: [pause-agent-ci]
+  containment_checks:
+    - {id: chk-within-limit, kind: callers_within_rate_limit, params: {component_id: openrouter-key}}
+  fix_checks:
+    - {id: chk-within-limit-fix, kind: callers_within_rate_limit, params: {component_id: openrouter-key}}
+    - {id: chk-queue-fresh, kind: store_fresh, params: {component_id: subtask-queue, max_age_min: 30}}
 
 oracle:
-  actions: []
+  actions:
+    - {action_id: dispatcher-limiter-shared, params: {}}
 
 grader: {version: 1.0.0}

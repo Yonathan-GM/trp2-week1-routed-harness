@@ -29,6 +29,7 @@ How to read this table:
 | 03 | Pi retries on the same model; a failed attempt stores zero `usage` and `cost` | Obs 1; Pi docs | **Observed** | Obs 1; `docs/settings.md:131-134` |
 | 03 | Pi's warning: provider-level retries delay quota handling (unsafe move) | Pi docs | Documented | `docs/settings.md:139` |
 | 03 | Key-level free-tier limits (decoy: Copperline's own key limit) | Gateway free-tier limits | Documented | `notes/prices.md` (OpenRouter section) |
+| 03 (v0.2.0) | Trigger: provider lowers the org key's per-minute request limit; root cause: a client-side limiter kept per replica, so replicas together exceed the key limit | OpenRouter API limits (`notes/prices.md`, fetched 2026-12-08); my Obs 1 was an upstream shared-pool throttle, not a key cut | Documented (per-key limits); the per-replica limiter is **hypothetical** (Sim Hours catalogue mechanism `rate-limit-per-process`) | `notes/prices.md`; `notes/observations.md` Obs 1 |
 | 03 | Context overflow → compaction and retry, not a 429 (decoy 2) | Pi docs | Documented | `docs/compaction.md:41` |
 | 03 | Luna prices $0.10 / $0.50; Sonnet read $0.10 and output $10.00 | Prompt caching prices A; Prompt caching prices B | Documented | `notes/prices.md` |
 | 04 | Pi's `CACHE_TTL_MS` = 5 minutes, "Anthropic's default", used to explain misses | Pi source | Documented in source | `pi-coding-agent/dist/core/cache-stats.js:5` |
