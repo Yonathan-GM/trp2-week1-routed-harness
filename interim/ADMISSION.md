@@ -13,7 +13,15 @@ paths in the log below are as they were at the time.
 
 ## Engine check log
 
-- **2026-12-09 ~11:58 UTC.** 01′ v0.2.0 **admitted** on world 0.2.1 (Check from the project page). Baseline-agent report: not yet fetched; `scenario_check_status` needs the Check's job id, which `content_versions` does not return.
+- **2026-12-09 ~11:58 UTC.** 01′ v0.2.0 **admitted** on world 0.2.1 (Check from the project page).
+  **The admission report is not visible to trainees.** The project page shows no job id, and the swan
+  MCP tools available to me have no `project_status` or project-check status tool. `scenario_check_status`
+  needs a job id, and `content_versions` returns only the content hash. Checked 2026-12-09; no new check started.
+  Swan's glossary (ask_search, 2026-12-09) says what admission's baseline step is: built-in agents with trivial
+  strategies (`baseline-abstain`, `baseline-blame-latest-write`), and admission requires every baseline to
+  *fail*. So passing admission means both baselines missed 01′'s root cause. They do not explore the
+  evidence, so there is no baseline play to report (milestones reached or the unsafe `release-floor-gate`).
+  The same applies to 03 and 04′ when their Checks finish.
 
 - **2026-12-09.** Saving world 0.2.1 reset 03's admission and flagged 04′: the project page said "The world changed: save this scenario against its newest version, then Check." No new world version saved after this.
 - **2026-12-09.** 03 `scenario_save_draft` → new version **0.2.1** on world 0.2.1, `sha256:992bc6d60c66754fd086cdb3cf192299a778a7ac3d0f4e1647c5be3adf1861e8`, no warnings. `sealed.yaml` and `rubric.yaml` unchanged.
