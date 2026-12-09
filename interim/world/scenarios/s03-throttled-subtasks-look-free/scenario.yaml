@@ -1,12 +1,12 @@
-# Scenario 03: throttled sub-tasks look free (v0.2.0, on world software/copperline-routing 0.2.0).
+# Scenario 03: throttled sub-tasks look free (v0.2.1, on world software/copperline-routing 0.2.1).
 # Origin: interim/notes/scenarios/scenario-03.md. Decided 2026-12-09: the provider's cut of the org
 # key limit is the trigger; the agent-ci dispatcher's limiter is the fixable cause.
 # Virtual t=0 is 15:00 UTC, Wednesday 2026-12-09. agent-ci fans out sub-task batches at 15:40,
 # 16:12, 16:40 and 17:05. OpenRouter lowers the org key limit at 16:10. Tomás reports at 16:30;
 # a follow-up arrives at 16:50; the run ends at 17:30 (t=9_000_000).
 id: s03-throttled-subtasks-look-free
-version: 0.2.0
-world: {id: software/copperline-routing, version: 0.2.0}
+version: 0.2.1
+world: {id: software/copperline-routing, version: 0.2.1}
 title: Throttled sub-tasks look free
 clock_origin: "2026-12-09T15:00:00Z"
 brief:
