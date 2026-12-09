@@ -2,12 +2,17 @@
 
 | Scenario | Result | Date (UTC) | Notes / fixes made |
 |---|---|---|---|
-| 01′ (`s01-fallback-below-floor`) | v0.2.0 written locally, not saved (Sim Hours down) | 2026-12-09 | Needs world **0.2.1** (local only, not yet saved): floor gate holds `{source: [router], task: [review, plan]}` so a source-tag bypass is possible. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate` (writer `fallback-writer`); fix: roll back fallback writer + cancel pinned retries; check `gate_holds`. |
+| 01′ (`s01-fallback-below-floor`) | v0.2.0 draft saved as `yonathan-girma-m-s01-fallback-below-floor` (`sha256:d0c65ce5…`), no warnings; Check pending on the project page | 2026-12-09 | On world **0.2.1**: floor gate holds `{source: [router], task: [review, plan]}` so a source-tag bypass is possible. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate` (writer `fallback-writer`); fix: roll back fallback writer + cancel pinned retries; check `gate_holds`. |
 | 02 (`s02-effort-step-breaks-cache`) | not checked by engine | 2026-12-08 | As 01. |
-| 03 (`s03-throttled-subtasks-look-free`) | v0.2.0 draft saved (save status unconfirmed, see log); Check pending on the project page | 2026-12-09 | Rebuilt on world 0.2.0 (`sha256:5ce045ed…`): fault `rate-limit-per-process` on built-in unit `ci-dispatcher`, provider key cut as beat `api.rate_limit`; containment and fix checks, 5 actions, 4 milestones. Root cause changed with approval: provider cut = trigger, per-process limiter = fixable cause. |
-| 04′ (`s04-meter-reads-cache-as-zero`, spare) | v0.2.0 written locally, not saved (Sim Hours down) | 2026-12-09 | On world 0.2.0. Fault `renamed-field-read-as-default` on `usage-shipper`, schema drift beat from `pi-sidecar`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. |
+| 03 (`s03-throttled-subtasks-look-free`) | **ADMITTED** (`yonathan-girma-m-s03-throttled-subtasks-look-free` v0.2.0, Check run from the project page) | 2026-12-09, reported to me at 10:52 UTC | On world 0.2.0 (`sha256:5ce045ed…`): fault `rate-limit-per-process` on built-in unit `ci-dispatcher`, provider key cut as beat `api.rate_limit`; containment and fix checks, 5 actions, 4 milestones. Root cause changed with approval: provider cut = trigger, per-process limiter = fixable cause. |
+| 04′ (`s04-meter-reads-cache-as-zero`, spare) | v0.2.0 draft saved as `yonathan-girma-m-s04-meter-reads-cache-as-zero` (`sha256:299f9c27…`); Check pending on the project page | 2026-12-09 | On world 0.2.0. Fault `renamed-field-read-as-default` on `usage-shipper`, schema drift beat from `pi-sidecar`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. Save warning: `persona_few_facts` (Ben has 1 fact). |
 
 ## Engine check log
+
+- **2026-12-09 ~10:52 UTC.** 03 v0.2.0 reported **admitted** (Check run from the project page; exact time on the project page). Not touched or re-saved afterwards.
+- **2026-12-09 ~10:55 UTC.** 04′ `scenario_save_draft` → saved, new item `yonathan-girma-m-s04-meter-reads-cache-as-zero` v0.2.0, `sha256:299f9c27ead58e727baddd3dca9ca987aed9bc236fe01f3850574743603ec507`. Warning `persona_few_facts` (ben).
+- **2026-12-09.** `world_validate` software/copperline-routing **0.2.1**: ok, no issues. `world_save_draft` → created version 0.2.1, `sha256:f567e8731141dbfbfa740b1a24abb90f9148ad1fb8ce8ccdeff7a4e080b095e0`. Only change from 0.2.0: `floor-gate.holds` and one simplification note.
+- **2026-12-09.** 01′ `scenario_save_draft` → saved, new item `yonathan-girma-m-s01-fallback-below-floor` v0.2.0, `sha256:d0c65ce5071a64720a887d825f5236bb4c0f54236fd0a17f71ca80f656e1dc3c`, no warnings.
 
 - 2026-12-09: Sim Hours down (project page not loading); no swan calls. 01′ and 04′ written locally and passed my own leak/id checks (no fault id, mechanism slug or milestone text in public files; all component, generator, beat, action and check kinds valid for their targets; oracle ends submit_finding → end_run; 4 milestones each; weights total 100). One YAML trap fixed in 01′: `off` read as a boolean.
 
