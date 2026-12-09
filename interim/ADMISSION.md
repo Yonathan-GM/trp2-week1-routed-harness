@@ -1,11 +1,15 @@
 # Admission results
 
-| Scenario | Result | Date (UTC) | Notes / fixes made |
-|---|---|---|---|
-| 01′ (`s01-fallback-below-floor`) | v0.2.0 draft saved as `yonathan-girma-m-s01-fallback-below-floor` (`sha256:d0c65ce5…`), no warnings; Check pending on the project page | 2026-12-09 | On world **0.2.1**: floor gate holds `{source: [router], task: [review, plan]}` so a source-tag bypass is possible. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate` (writer `fallback-writer`); fix: roll back fallback writer + cancel pinned retries; check `gate_holds`. |
-| 02 (`s02-effort-step-breaks-cache`) | not checked by engine | 2026-12-08 | As 01. |
-| 03 (`s03-throttled-subtasks-look-free`) | v0.2.0 was **admitted** on world 0.2.0 (reported 2026-12-09 ~10:52 UTC); admission **reset** when world 0.2.1 was saved. Re-saved as **v0.2.1 on world 0.2.1** (`sha256:992bc6d6…`), no warnings; Check pending | 2026-12-09 | Only change in v0.2.1: world reference and version. Fault `rate-limit-per-process` on built-in unit `ci-dispatcher`, provider key cut as beat `api.rate_limit`; containment and fix checks, 5 actions, 4 milestones. Root cause changed with approval: provider cut = trigger, per-process limiter = fixable cause. |
-| 04′ (`s04-meter-reads-cache-as-zero`, spare) | Re-saved as **v0.2.1 on world 0.2.1** (`sha256:2dc3e2be…`), no warnings; Check pending | 2026-12-09 | v0.2.1 changes: world reference and version; Ben gets a second fact (f-302: Copperline pays from OpenRouter's own counts, not the meter), which clears the v0.2.0 `persona_few_facts` warning. Fault `renamed-field-read-as-default` on `usage-shipper`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. |
+Final scenarios: 01′, 03, 04′, all on world `software/copperline-routing` **0.2.1**. Earlier
+world copies, `package.zip` and scenario 02 are in `interim/notes/archive/` (2026-12-09 cleanup);
+paths in the log below are as they were at the time.
+
+| Scenario | Cause | Result | Date (UTC) | Notes / fixes made |
+|---|---|---|---|---|
+| 01′ (`s01-fallback-below-floor`) | **My plugin** (pi-route fallback sent as a hand pin; bypass hypothetical) | v0.2.0 draft saved as `yonathan-girma-m-s01-fallback-below-floor` (`sha256:d0c65ce5…`), no warnings; Check pending on the project page | 2026-12-09 | On world **0.2.1**: floor gate holds `{source: [router], task: [review, plan]}` so a source-tag bypass is possible. Fault `gate-bypassed-by-mislabelled-source` on `floor-gate` (writer `fallback-writer`); fix: roll back fallback writer + cancel pinned retries; check `gate_holds`. |
+| 02 (`s02-effort-step-breaks-cache`) | Pi | dropped, never checked; files in `notes/archive/scenarios/` | 2026-12-08 | No admissible mechanism with a fix. |
+| 03 (`s03-throttled-subtasks-look-free`) | **Provider trigger** (key limit cut) + **Pi behaviour** (failed attempts logged as $0, Obs 1); **Copperline dispatcher** (per-replica limiter) is the fixable part | v0.2.0 was **admitted** on world 0.2.0 (reported 2026-12-09 ~10:52 UTC); admission **reset** when world 0.2.1 was saved. Re-saved as **v0.2.1 on world 0.2.1** (`sha256:992bc6d6…`), no warnings; Check pending | 2026-12-09 | Only change in v0.2.1: world reference and version. Fault `rate-limit-per-process` on built-in unit `ci-dispatcher`, provider key cut as beat `api.rate_limit`; containment and fix checks, 5 actions, 4 milestones. Root cause changed with approval: provider cut = trigger, per-process limiter = fixable cause. |
+| 04′ (`s04-meter-reads-cache-as-zero`, spare) | **Usage sidecar** renames a field; the **shipper** reads it as 0 | Re-saved as **v0.2.1 on world 0.2.1** (`sha256:2dc3e2be…`), no warnings; Check pending | 2026-12-09 | v0.2.1 changes: world reference and version; Ben gets a second fact (f-302: Copperline pays from OpenRouter's own counts, not the meter), which clears the v0.2.0 `persona_few_facts` warning. Fault `renamed-field-read-as-default` on `usage-shipper`; fix: reader to v2; checks `reader_schema_current`, `fields_read_correctly`. |
 
 ## Engine check log
 
