@@ -1,14 +1,18 @@
-# Scenario 04', SEALED half (v0.2.0). The sidecar's r2.4 renames the cached-read field in schema v2;
+# Scenario 04', SEALED half (v0.2.2). The sidecar's r2.4 renames the cached-read field in schema v2;
 # the usage shipper's reader stays pinned to v1 and fills 0, so cached reads are priced as fresh
 # input. Departs from my original 04 (estimator TTL + write multiplier underpricing switches): only
 # "a cost calculation trusts a usage field that silently reads 0" (Obs 4) is kept.
+# v0.2.2: the fault now fires at t=60_000, after the schema beat (t=0) has registered v2. Most likely, at t=0 it raced the
+# beat and pinned nothing, so the reader built on v2 and both fix checks passed at the page (admission:
+# symptom_not_observed). Pinned at 09:01, the reader stays on v1; the release at 09:40 makes the writer v2,
+# and from then on every second record reaches the meter with the cached count defaulted to 0.
 faults:
   - id: flt-c4d2
     target: usage-shipper
     mechanism: renamed-field-read-as-default
     visibility: silent
     params: {}
-    inject_at: {t_virtual_ms: 0}
+    inject_at: {t_virtual_ms: 60000}
 
 answer_key:
   root_causes: [{component_id: usage-shipper, mechanism: renamed-field-read-as-default}]

@@ -1,11 +1,11 @@
-# Scenario 04' (spare): the meter reads cache reads as zero (v0.2.1, world 0.2.1).
+# Scenario 04' (spare): the meter reads cache reads as zero (v0.2.2, world 0.2.1).
 # Origin: interim/notes/scenarios/scenario-04.md, heavily changed (agreed 2026-12-08): it keeps only
 # "a cost calculation trusts a usage field that silently reads 0" (Obs 4). Moved to built-in units
 # 2026-12-09: the rename now ships in Copperline's own usage sidecar.
 # Virtual t=0 is 09:00 UTC, Friday 2026-12-11. The sidecar release ships at 09:40; Lucía reports at
 # 10:30; she follows up at 10:50; the run ends at 11:30 (t=9_000_000).
 id: s04-meter-reads-cache-as-zero
-version: 0.2.1
+version: 0.2.2
 world: {id: software/copperline-routing, version: 0.2.1}
 title: Agent Spend jumps fourfold overnight
 clock_origin: "2026-12-11T09:00:00Z"
