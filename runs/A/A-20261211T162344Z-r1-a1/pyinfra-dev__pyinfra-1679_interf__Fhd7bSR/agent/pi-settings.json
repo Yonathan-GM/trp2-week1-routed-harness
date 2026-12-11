@@ -1,0 +1,11 @@
+{
+  "path": "/root/.pi/agent/settings.json",
+  "settings": {
+    "retry": {
+      "enabled": true,
+      "maxRetries": 15,
+      "baseDelayMs": 2000,
+      "maxAgentDelayMs": 60000
+    }
+  }
+}

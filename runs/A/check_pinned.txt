@@ -1,0 +1,30 @@
+== runs/A/A-20261211T162344Z-r1-a1/copier-org__copier-2646__jroYAdF/
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS
+== runs/A/A-20261211T162344Z-r1-a1/nesquena__hermes-webui-330_inter__FRnG8BL/
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS
+== runs/A/A-20261211T162344Z-r1-a1/olofk__fusesoc-776_interface__6fB5sCz/
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS
+== runs/A/A-20261211T162344Z-r1-a1/pyinfra-dev__pyinfra-1679_interf__Fhd7bSR/
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS
+== runs/A/A-20261211T162344Z-r2-a1/sigma67__ytmusicapi-909_interfac__Tw7drBn/
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS
+== runs/A/A-20261211T191759Z-r1-a1/nesquena__hermes-webui-330_inter__9AB3UUj/
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS

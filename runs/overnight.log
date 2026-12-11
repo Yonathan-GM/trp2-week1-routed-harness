@@ -1,0 +1,7 @@
+[2026-12-11T16:59:34Z] overnight chain started; waiting for A (run_config.sh A) to finish
+[2026-12-11T19:17:59Z] A main run exited; rerunning interrupted hermes-webui-330 once
+[2026-12-11T19:32:23Z] hermes rerun finished (exit 0): done: runs/A
+[2026-12-11T19:32:23Z] overnight chain started; waiting for A (run_config.sh A) to finish
+[2026-12-11T19:32:23Z] A run script exited: [19:17:48] round 2 done (harbor exit 0); 429 events so far: 212; to rerun (rate_limited or infra_failed, see trial_status.jsonl): 0  done: runs/A 
+[2026-12-11T19:32:23Z] A check_pinned: 6 pass, 0 FAIL lines
+[2026-12-11T19:32:23Z] A summary: | A | all 5 | 2/5 | – | 1.0812 | 0.5406 (0.1523 / 0.3460 / 0.0423) | 0.919 | 3.03 | 1320 | 0 | 220 |

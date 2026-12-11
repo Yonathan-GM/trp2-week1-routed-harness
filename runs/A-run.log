@@ -1,0 +1,5 @@
+[16:23:44] A round 1 (attempt 1, -n 1): 4 task(s) → runs/A/A-20261211T162344Z-r1-a1
+[18:48:41] round 1 done (harbor exit 130); 429 events so far: 163; to rerun (rate_limited or infra_failed, see trial_status.jsonl): 0 
+[18:48:41] A round 2 (attempt 1, -n 1): 1 task(s) → runs/A/A-20261211T162344Z-r2-a1
+[19:17:48] round 2 done (harbor exit 0); 429 events so far: 212; to rerun (rate_limited or infra_failed, see trial_status.jsonl): 0 
+done: runs/A

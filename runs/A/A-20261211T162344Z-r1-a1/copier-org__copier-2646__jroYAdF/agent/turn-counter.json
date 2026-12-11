@@ -1,0 +1,14 @@
+{
+  "max_working_turns": 80,
+  "hard_total_turns": 200,
+  "hard_agent_seconds": 3600,
+  "total_turns": 140,
+  "working_turns": 80,
+  "error_turns": 59,
+  "error_429_turns": 59,
+  "aborted_turns": 1,
+  "stopped_by": "max_working_turns",
+  "started_at": "2026-12-11T16:27:26.807Z",
+  "elapsed_s": 1760.8,
+  "updated_at": "2026-12-11T16:56:47.560Z"
+}
