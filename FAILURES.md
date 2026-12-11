@@ -17,6 +17,29 @@ Held-out failures are added after the A/B/Best runs; this draft lists what the t
   retries, 03 about rate limits, 04′ about misread usage fields. This is an unpredicted failure.
 - **Fix:** the budget gate and clean_turns 5 (policy 1.2.0; DESIGN.md "The budget gate"). One
   verification rerun on pdoc-806, then the plugin was frozen.
+- **Verification rerun** (2026-12-11 20:10–20:34 UTC, frozen plugin 0.3.0 / policy 1.2.0,
+  `notes/evidence/tuning/best-pdoc-0.3.0/`): reward 1.0, 63 calls (10 lightning, 53 ultra), 1 switch
+  (up, at decision record 12, never back down), $0.087 list incl. overhead, under the $0.10 ceiling.
+  - Every routing decision carries the budget state (64 of 66 records; the other two are
+    `plugin_loaded` and a `subtask` record); `plugin_loaded` has `build_info`; check_trace passes.
+  - **The gate did not fire** (`budget_gate.fired: false`, 0 step-downs): spend peaked at $0.087. So this
+    run shows the gate's fields and logging, NOT the gate stepping down in a live run. That behaviour is
+    shown only by unit tests (`tests/budget.test.ts`, `tests/router.test.ts`).
+  - The lower cost than the 0.2.1 run ($0.087 vs $0.206) comes with a different trajectory (stepped up
+    at record 12, not call 6; fewer calls). One run cannot attribute it to clean_turns 5.
+
+### F-t4. Sub-task timed out on both models; the main agent waited ~9 min (pdoc-806, 2026-12-11)
+- **Run:** `notes/evidence/tuning/best-pdoc-0.3.0/decisions.jsonl` (`event: subtask`), frozen plugin 0.3.0.
+- **What happened:** the agent called `subtask` once (unprompted). Gemini flash-lite ran 245 s, made 2
+  calls (6,105 input / 35 output tokens) and was killed at the 240 s timeout (exit 143). The lightning
+  fallback ran 300 s, 9 calls, and was killed too. No answer came back; the tool returned a failure.
+  Cost was small ($0.003 list) but the parent agent was blocked for about 9 minutes of wall clock.
+- **Cause: not verified.** Two Gemini calls in 245 s suggest throttling or very slow responses inside the
+  child, but the child's events were not kept (only its summed usage), so no 429 can be shown.
+- **Matched scenario:** 03 (rate limits / sub-tasks looking free) on its observable — a sub-task that
+  costs almost nothing in tokens but a lot in time — with the 429 mechanism unconfirmed.
+- **Not fixed** (plugin frozen at 7ad6e0c). Disclosed in KNOWN_GAPS G7. A fix would keep the child's
+  event log, cap the fallback's timeout to what is left of the first, and report timeouts as latency.
 
 ### F-t2. llm-judge consulted every turn, and 9 of 32 answers cut off (sqlglot-4696, 2026-12-11)
 - **Run:** `notes/evidence/tuning/BestJudge-20261211T090344Z-r1-a1_policy-1.1.0/`.

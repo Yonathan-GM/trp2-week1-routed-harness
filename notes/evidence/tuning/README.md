@@ -19,3 +19,5 @@ and where present `repo-dir.json`, the routed-pi `decisions.jsonl` and `receipt.
 | `Best-20261211T113822Z-r1-a1` | Best, plugin 0.2.1 (subtask in system prompt), pdoc-806: reward 1.0; **subtask called once unprompted** (Gemini, ok); stepped up at call 6 and never came down: $0.206 list, over the $0.10 ceiling |
 | `B-20261211T115151Z-r1-a1` | B on pdoc-806: reward 1.0, 81 calls (hit turn cap's last call aborted), 3 recovered 429s |
 | `Best-20261211T115822Z-r1-a1` | Best, plugin 0.2.1, sqlglot-4696: reward 1.0, 64 calls, 6 switches, $0.039; subtask not called |
+| `turncap-check-A-pdoc-806` | A (ultra) with working-turn cap 15: 26 turns, 10 of them 429s, stopped at 15 working turns |
+| `best-pdoc-0.3.0` | the ONE verification rerun with frozen plugin 0.3.0 / policy 1.2.0 on pdoc-806: reward 1.0, 63 calls (53 ultra), 1 switch, $0.087 list incl. overhead (ceiling $0.10 not reached, gate did not fire); subtask called once, both attempts timed out (FAILURES F-t4) |

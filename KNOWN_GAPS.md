@@ -152,5 +152,9 @@ Harbor installs Node and Pi with npm inside every task container (`agent_setup` 
 - **Gemini free tier:** no context caching, and prompts may be used by Google to improve its
   products. Only the helper's spec and the files it reads are sent.
 
+- **Sub-task timeouts (FAILURES F-t4):** in the pdoc-806 verification rerun both sub-task attempts
+  (Gemini, then lightning) hit the 240 s timeout; the parent waited ~9 min for no answer. The cause is
+  not verified (the child's event log is not kept). Not fixed: the plugin is frozen at 7ad6e0c.
+
 ### G8. Floors only catch edits through Pi's `edit` and `write` tools
 A shell command that changes a protected file (for example `sed -i … setup.py`) is not blocked.
