@@ -28,6 +28,15 @@ The plan is in `notes/plugin-plan.md`.
   the library instead of the repo.
 - Evidence and limits: KNOWN_GAPS.md G1 and `notes/observations.md` Observation 7.
 
+### Turn cap counts working turns (decision 2026-12-11)
+Harbor's max-turns extension counts every `turn_end`, and a failed provider attempt (a 429 that Pi then
+retries) fires `turn_end` too. On held-out A, 429s took 32 of copier-2646's 81 turns and 31 of
+fusesoc-776's 80 (`runs/A-turncap429/`, FAILURES F-h1); ultra hits far more 429s than lightning, so
+the cap was in effect smaller for A. `harbor_ext/turn_cap.ts` replaces it for A, B and Best: only turns
+that did not end with stopReason `error`/`aborted` count against 80, with hard caps of 200 turns of any
+kind and 60 min of agent time, and per-trial counters in `agent/turn-counter.json`. The model sees
+Harbor's budget sentence unchanged. The plugin is not involved: it is the same harness for all configs.
+
 ## Does a model change take effect at the next LLM call?
 **Yes.**
 - **Source:** Pi's agent loop reads the selected model before every turn and every request

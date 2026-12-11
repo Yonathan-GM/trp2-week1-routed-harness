@@ -1,5 +1,58 @@
 # Context for Claude Code
 
+## RESUME HERE (written 2026-12-11 ~14:15 UTC, before the 1 h PC shutdown)
+**Status at shutdown:** NO held-out run counts yet. Nothing is running (`docker ps` empty).
+<!--STATUS-->
+- A's held-out attempts so far are evidence only, never counted:
+  - `runs/A-retry3/`: Pi's default 3 retries; every trial ended on 429 (FAILURES F-h0).
+  - `runs/A-turncap429/`: retry 15, but Harbor's turn cap counted 429 turns (copier 32/81, fusesoc
+    31/80 turns lost); stopped 13:18 UTC by plan change (FAILURES F-h1, its README.md).
+- B and Best have not run on held-out ids.
+
+**Rules in force (user, 2026-12-11), identical for A, B and Best:**
+- Pi `retry.maxRetries 15`, `maxAgentDelayMs 60000` (PiInRepo; per trial in `agent/pi-settings.json`).
+- Turn cap = 80 WORKING turns (turns not ending with stopReason error/aborted), hard caps 200 turns of
+  any kind / 60 min agent time: `harbor_ext/turn_cap.ts`, uploaded by PiInRepo in place of Harbor's
+  max-turns extension. Counters per trial in `agent/turn-counter.json`. Tests: `tests/turn_cap.test.ts`.
+- The 25%-429-turns rule is DROPPED (no longer needed).
+- One counting rule for every trial ended by 429 OR cut short ("interrupted"), whatever its reward:
+  rerun it ONCE; report the first attempt that ends normally; if the rerun also ends by 429 →
+  `rate_limited` (shown separately, not pass/fail). Every attempt goes in the RESULTS appendix.
+  `MAX_ATTEMPTS=2` makes run_config.sh do exactly one rerun.
+- RESULTS shows working turns and 429 turns per trial (`trial_status.jsonl`: `turns`, `turns_429`,
+  `working_turns`, `turn_counter`).
+- Order: A (all 5, from scratch), then B, then Best; one config at a time. A and Best `-n 1`, B `-n 2`
+  (the run script drops to `-n 1` after a rate-limited trial). B-alongside-A test skipped.
+
+**Best plugin is FROZEN at commit 7ad6e0c** (plugin 0.3.0, policy 1.2.0: budget gate + clean_turns 5).
+Do NOT change plugin/, policy/ or harbor_ext/routed_pi.py again. Since 7ad6e0c only the shared harness
+changed (harbor_ext/pi_in_repo.py retry + turn cap, harbor_ext/turn_cap.ts), same for all configs.
+Check before Best: `git diff --stat 7ad6e0c HEAD -- plugin policy harbor_ext/routed_pi.py` prints nothing.
+(build-info.json in each Best trial records the HEAD at run time + dirty flag; RESULTS.md cites 7ad6e0c.)
+The ONE pdoc-806 rerun with 0.3.0 has NOT happened yet: run it first, as evidence only that the gate
+works (FAILURES/tuning notes, not RESULTS); then start Best held-out REGARDLESS of its result.
+
+**Commands, in order** (repo root; first check `docker ps` is empty):
+```bash
+source ~/.bashrc
+# 1. A, all five held-out ids, from scratch
+N_CONCURRENT=1 MAX_ATTEMPTS=2 scripts/run_config.sh A runs/heldout-ids.txt runs > runs/A-run.log 2>&1
+#    check each trial: python3 -I scripts/check_pinned.py <trial> nvidia/nvidia/nemotron-3-ultra-550b-a55b
+#    and <trial>/agent/turn-counter.json (stopped_by, working_turns, error_429_turns)
+# 2. B, all five
+N_CONCURRENT=2 MAX_ATTEMPTS=2 scripts/run_config.sh B runs/heldout-ids.txt runs > runs/B-run.log 2>&1
+# 3a. Best: the single pdoc-806 rerun (tuning evidence only)
+git diff --stat 7ad6e0c HEAD -- plugin policy harbor_ext/routed_pi.py   # must print nothing
+N_CONCURRENT=1 scripts/run_config.sh Best tuning-runs/tuning-ids-2.txt tuning-runs/best-pdoc-0.3.0 > tuning-runs/best-pdoc-0.3.0.log 2>&1
+#     check: decisions carry "budget", receipt budget_gate, plugin_loaded has build_info;
+#     python3 -I tests/check_trace.py <trial>/agent/router/decisions.jsonl
+# 3b. Best, all five (regardless of 3a)
+N_CONCURRENT=1 MAX_ATTEMPTS=2 scripts/run_config.sh Best runs/heldout-ids.txt runs > runs/Best-run.log 2>&1
+#     python3 -I tests/check_trace.py <trial>/agent/router/decisions.jsonl --heldout
+```
+After each config: key grep, commit + push. Then: scripts/collect_results.py (not written yet),
+RESULTS/README/DESIGN/MEMO, finalise FAILURES/CLAIMS/KNOWN_GAPS (disclose retry 15 + working-turn cap in README).
+
 This repo is my TRP2 Week 1 submission (10 Academy / tenx): **The Routed Harness**.
 The full assignment is in `BRIEF.md` — read it before making design decisions.
 
@@ -141,5 +194,8 @@ These are commitments the final plugin must keep. PREDICTIONS.md relies on them.
       (43 calls + 12 judge, $0.016, but agent time 334 s vs 145 s). Judge 1.1.0 run had consulted every
       turn + 9/32 truncated → fixed in 1.1.1. Nemotron never called `subtask` unprompted (3 runs).
       Best for held-out = rules engine.
-- [ ] HELDOUT.md committed (Friday)
+- [x] HELDOUT.md committed (4aa2ae7); repo-dir check 5/5; oracle 4/5 (ytmusicapi-909 fails, G9)
+- [x] Plugin 0.3.0 / policy 1.2.0 (budget gate) frozen at 7ad6e0c
+- [x] Harness fixes after held-out A attempts (2026-12-11): Pi retry 15 (e5b1169; runs/A-retry3, F-h0);
+      working-turn cap harbor_ext/turn_cap.ts (runs/A-turncap429, F-h1). See RESUME HERE.
 - [ ] Plugin, POLICY, DESIGN; A / B / Best runs; RESULTS, FAILURES, CLAIMS, KNOWN_GAPS, MEMO

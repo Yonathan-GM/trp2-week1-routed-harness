@@ -1,0 +1,5 @@
+{"job": "A-20261211T120603Z-r1-a1", "trial": "copier-org__copier-2646__bNRRPv8", "task": "copier-org__copier-2646", "status": "rate_limited", "reward": 0.0, "n_429": 12}
+{"job": "A-20261211T120603Z-r1-a1", "trial": "nesquena__hermes-webui-330_inter__snb8V6k", "task": "nesquena__hermes-webui-330_interface", "status": "rate_limited", "reward": 0.0, "n_429": 10}
+{"job": "A-20261211T120603Z-r1-a1", "trial": "olofk__fusesoc-776_interface__UkQ4dkq", "task": "olofk__fusesoc-776_interface", "status": "rate_limited", "reward": 1.0, "n_429": 5}
+{"job": "A-20261211T120603Z-r1-a1", "trial": "pyinfra-dev__pyinfra-1679_interf__aFg5grB", "task": "pyinfra-dev__pyinfra-1679_interface", "status": "rate_limited", "reward": 0.0, "n_429": 8}
+{"job": "A-20261211T120603Z-r2-a1", "trial": "sigma67__ytmusicapi-909_interfac__5s67UWp", "task": "sigma67__ytmusicapi-909_interface", "status": "rate_limited", "reward": 0.0, "n_429": 7}

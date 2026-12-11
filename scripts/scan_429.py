@@ -9,10 +9,13 @@ Usage: python3 -I scripts/scan_429.py <job-dir> <log.jsonl> [status.jsonl]
     - Pi's own retries ran out on a 429 (`auto_retry_end` with success false), or
     - the session's LAST assistant message is stopReason "error" with a 429 message, or
     - Harbor recorded an exception mentioning 429.
+  (A 25%-of-turns rule for trials that hit the turn cap was used briefly on 2026-12-11 and dropped the
+  same day: the cap now counts working turns only, harbor_ext/turn_cap.ts, FAILURES F-h1.)
   These are infrastructure failures, not model failures: the run script re-runs them later at -n 1.
   Tasks that met 429s but recovered are logged, not re-run.
   If status.jsonl is given, appends one line per trial: {job, trial, task, status, reward, n_429},
-  status "rate_limited" or "completed". scripts/collect_results.py reads it.
+  status "rate_limited" or "completed", plus turns / turns_429 / working_turns (from the session) /
+  rate_limited_reason, and turn_counter (<trial>/agent/turn-counter.json from turn_cap.ts, if any). scripts/collect_results.py reads it.
 
 Sources read (all written by Harbor / Pi, nothing else):
   <trial>/agent/pi.txt     Pi JSON event stream: auto_retry_start / auto_retry_end
@@ -37,6 +40,7 @@ def scan(job, log_path, status_path=None):
             task = (r.get("task_name") or "").split("/")[-1]
             base = {"job": os.path.basename(job.rstrip("/")), "trial": os.path.basename(tdir), "task": task}
             dead = False
+            reason = None
             pi_txt = os.path.join(tdir, "agent", "pi.txt")
             if os.path.exists(pi_txt):
                 for line in open(pi_txt, errors="replace"):
@@ -54,6 +58,7 @@ def scan(job, log_path, status_path=None):
                         log.write(json.dumps({**base, "source": "pi.auto_retry_end", "message": msg[:300]}) + "\n")
                         dead = True
             last = None
+            turns = turns_429 = working = 0
             for sess in glob.glob(os.path.join(tdir, "agent", "pi", "sessions", "*.jsonl")):
                 for line in open(sess, errors="replace"):
                     try:
@@ -62,10 +67,20 @@ def scan(job, log_path, status_path=None):
                         continue
                     if isinstance(m, dict) and m.get("role") == "assistant":
                         last = m
+                        turns += 1
+                        if m.get("stopReason") not in ("error", "aborted"):
+                            working += 1
+                        if m.get("stopReason") == "error" and RATE.search(str(m.get("errorMessage") or "")):
+                            turns_429 += 1
+            if dead:
+                reason = "pi_retries_exhausted"
             if last and last.get("stopReason") == "error" and RATE.search(str(last.get("errorMessage") or "")):
                 log.write(json.dumps({**base, "source": "pi.session_last_message",
                                       "message": str(last.get("errorMessage"))[:300]}) + "\n")
                 dead = True
+                reason = reason or "last_message_429"
+            tc_path = os.path.join(tdir, "agent", "turn-counter.json")
+            turn_counter = json.load(open(tc_path)) if os.path.exists(tc_path) else None
             plugin_log = os.path.join(tdir, "agent", "router", "429.jsonl")
             if os.path.exists(plugin_log):
                 for line in open(plugin_log):
@@ -75,6 +90,7 @@ def scan(job, log_path, status_path=None):
             if RATE.search(exc):
                 log.write(json.dumps({**base, "source": "harbor.exception_info", "message": exc[:300]}) + "\n")
                 dead = True
+                reason = reason or "harbor_exception_429"
             if dead:
                 killed.append(task)
             if status_path:
@@ -84,7 +100,9 @@ def scan(job, log_path, status_path=None):
                 reward = ((r.get("verifier_result") or {}).get("rewards") or {}).get("reward")
                 with open(status_path, "a") as st:
                     st.write(json.dumps({**base, "status": "rate_limited" if dead else "completed",
-                                         "reward": reward, "n_429": n429}) + "\n")
+                                         "reward": reward, "n_429": n429, "turns": turns,
+                                         "turns_429": turns_429, "working_turns": working,
+                                         "rate_limited_reason": reason, "turn_counter": turn_counter}) + "\n")
     return killed
 
 

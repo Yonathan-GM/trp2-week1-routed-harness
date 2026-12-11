@@ -1,0 +1,7 @@
+[12:06:03] A round 1 (attempt 1, -n 2): 4 task(s) → runs/A/A-20261211T120603Z-r1-a1
+[12:21:36] round 1 done (harbor exit 0); 429 events so far: 35; rate_limited: 4 copier-org__copier-2646 nesquena__hermes-webui-330_interface olofk__fusesoc-776_interface pyinfra-dev__pyinfra-1679_interface
+[12:21:36] rate-limited trial seen: -n 1 for the rest of this batch
+[12:21:36] A round 2 (attempt 1, -n 1): 1 task(s) → runs/A/A-20261211T120603Z-r2-a1
+[12:25:21] round 2 done (harbor exit 0); 429 events so far: 42; rate_limited: 1 sigma67__ytmusicapi-909_interface
+[12:25:21] backing off 120s, then rerunning rate-limited: copier-org__copier-2646 nesquena__hermes-webui-330_interface olofk__fusesoc-776_interface pyinfra-dev__pyinfra-1679_interface sigma67__ytmusicapi-909_interface
+[12:27:21] A round 3 (attempt 2, -n 1): 5 task(s) → runs/A/A-20261211T120603Z-r3-a2

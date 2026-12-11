@@ -87,12 +87,42 @@ Harbor installs Node and Pi with npm inside every task container (`agent_setup` 
     a model failure.
   - From then on, that batch runs at `-n 1`.
   - The task is rerun after the batch, after a back-off, up to 3 attempts. All attempts are kept.
-- **In RESULTS.md:** rate-limited trials are counted in their own column and are not counted as
-  model failures. A task still `rate_limited` after every attempt is listed by id, and the counts here
-  are filled from `trial_status.jsonl`.
+- **Retry setting (2026-12-11):** with Pi's default 3 retries (2, 4, 8 s), **every** first-attempt A
+  trial on the held-out ids ended on 429s, including one that had already passed. Evidence is in
+  `runs/A-retry3/`; ultra's free-tier limit is far below lightning's.
+  - **The change:** all three configs now run with Pi `retry.maxRetries: 15`, `maxAgentDelayMs:
+    60000` (`harbor_ext/pi_in_repo.py`; per trial in `agent/pi-settings.json`).
+  - **Concurrency:** A runs at `-n 1`.
+  - **Effect on time:** wall-clock and per-call latency include these back-offs.
+- **Counting rule** (decided 2026-12-11; one rule for every trial ended by 429, whatever its reward):
+  1. rerun it once with the new setting;
+  2. report the first attempt that ends normally;
+  3. if it still ends by 429, report it as `rate_limited`, shown separately and counted as neither
+     pass nor fail.
+
+  Every attempt is listed in RESULTS.md's appendix. Attempts from before the retry change
+  (`runs/A-retry3/`) are evidence only and are not counted. That includes a fusesoc pass whose
+  session then ended on a 429.
   - Rate-limited trials so far (held-out): _to fill_.
 - **Effect a 429 can have without ending the trial:** if Pi's retry succeeds, the trial counts as
   normal, but its wall-clock time and latency include the back-off.
+- **429s used up Harbor's turn cap → the cap now counts working turns** (2026-12-11, FAILURES F-h1):
+  - Harbor's max-turns extension (`_build_max_turns_extension` in Harbor's `pi.py`) counts every
+    `turn_end` and aborts at 80. A failed 429 attempt also fires `turn_end`, so each recovered 429
+    still cost one of the 80 turns.
+  - Evidence (`runs/A-turncap429/`, held-out A, retry 15, `-n 1`): copier-2646 lost 32 of 81 turns to
+    429s; fusesoc-776 lost 31 of 80. Ultra's free-tier limit is far lower than lightning's, so this cost
+    A, and Best whenever it is on ultra, far more working turns than B: a bias against A.
+  - **Fix, same for A, B and Best:** `harbor_ext/turn_cap.ts`, uploaded by PiInRepo in place of
+    Harbor's extension (same path, same flag, same system-prompt line). It counts only turns that did
+    not end with stopReason `error` or `aborted`, and stops at 80 of those. Hard safety caps end a stuck
+    run anyway: 200 turns of any kind, or 60 min of agent time. Counters per trial:
+    `<trial>/agent/turn-counter.json`; RESULTS.md shows working turns and 429 turns for every trial.
+  - **Effect:** a trial with many 429s now runs longer and makes more calls than Harbor's cap allowed,
+    so wall-clock times are not comparable with plain Harbor runs. A 25%-of-turns classification rule
+    was considered the same day and dropped; trials that still end on a 429 follow the counting rule above.
+  - All held-out trials of A before this fix (`runs/A-retry3/`, `runs/A-turncap429/`) are evidence
+    only; A reruns from scratch on all five ids.
 
 ## Plugin scope
 

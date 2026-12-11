@@ -22,13 +22,23 @@ default 3 retries; runs/A-retry3/): install() merges PI_RETRY_SETTINGS into Pi's
 (${PI_CODING_AGENT_DIR:-~/.pi/agent}/settings.json), identically for A, B and Best. The file Pi will
 read is copied to <trial>/agent/pi-settings.json; Pi's auto_retry_start events show maxAttempts.
 
-Nothing else changes: model, auth, max_turns, logs and trajectory are Harbor's Pi adapter as is.
+Turn cap (decision 2026-12-11, FAILURES F-h1): Harbor's max-turns extension counts every turn_end, and
+a failed provider attempt (a 429 that Pi retries) fires turn_end too, so 429s used up the 80-turn cap
+(held-out A copier-2646: 32 of 81 turns; fusesoc-776: 31 of 80). _build_max_turns_extension() is
+overridden to upload harbor_ext/turn_cap.ts instead: it counts only WORKING turns (not ending on
+stopReason error/aborted) against --ak max_turns, plus hard safety caps (HARD_TOTAL_TURNS turns of any
+kind, HARD_AGENT_SECONDS of agent time). Harbor still writes it to the same path and passes the same
+--extension flag. Counters per trial: <trial>/agent/turn-counter.json. Identical for A, B and Best.
+
+Nothing else changes: model, auth, logs and trajectory are Harbor's Pi adapter as is.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shlex
+from pathlib import Path
 
 from harbor.agents.installed.pi import Pi
 from harbor.environments.base import BaseEnvironment
@@ -62,6 +72,24 @@ printf '{"path":"%s","settings":%s}\n' "$d/settings.json" "$(cat "$d/settings.js
 """
 
 
+TURN_CAP_TS = Path(__file__).with_name("turn_cap.ts")
+HARD_TOTAL_TURNS = 200
+HARD_AGENT_SECONDS = 3600
+TURN_COUNTER_PATH = "/logs/agent/turn-counter.json"  # /logs/agent = <trial>/agent on the host
+
+
+def build_turn_cap_extension(max_turns: int) -> str:
+    """turn_cap.ts with its CONFIG line filled in (fails loudly if the marker is missing)."""
+    src = TURN_CAP_TS.read_text()
+    cfg = {"max_working_turns": int(max_turns), "hard_total_turns": HARD_TOTAL_TURNS,
+           "hard_agent_seconds": HARD_AGENT_SECONDS, "counter_path": TURN_COUNTER_PATH}
+    new, n = re.subn(r"^const CONFIG: TurnCapConfig = .*// @@CONFIG@@$",
+                     f"const CONFIG: TurnCapConfig = {json.dumps(cfg)}; // @@CONFIG@@", src, flags=re.M)
+    if n != 1:
+        raise RuntimeError("PiInRepo: turn_cap.ts CONFIG marker not found")
+    return new
+
+
 class RepoDirError(RuntimeError):
     pass
 
@@ -69,6 +97,10 @@ class RepoDirError(RuntimeError):
 class PiInRepo(Pi):
     _repo_dir: str | None = None
     _run_cwd: str | None = None
+
+    @staticmethod
+    def _build_max_turns_extension(max_turns: int) -> str:  # type: ignore[override]
+        return build_turn_cap_extension(max_turns)
 
     async def _resolve_repo_dir(self, environment: BaseEnvironment) -> str:
         try:

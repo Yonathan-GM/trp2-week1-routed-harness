@@ -1,0 +1,37 @@
+Inference credentials: 1 mappings across 1 trials
+pi / native default (1 trials): NVIDIA_API_KEY → NVIDIA_API_KEY; base URL=unknown (configured/default); API format=Agent/SDK default (unknown)
+Skipping image OS validation for hb__2afc6f7942392f324530d47458610a33: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: bash -c '
+set -u
+if [ -n "${PI_REPO_DIR:-}" ]; then d="$PI_REPO_DIR"; src="override:PI_REPO_DIR"
+elif [ -d /testbed/.git ]; then d=/testbed; src="testbed_git"
+else
+  c=$(find / -maxdepth 3 -name .git -type d -not -path '"'"'/proc/*'"'"' -not -path '"'"'/tmp/*'"'"' -not -path '"'"'/root/.nvm/*'"'"' 2>/dev/null | sed '"'"'s|/.git$||'"'"' | sort -u)
+  n=$(printf '"'"'%s\n'"'"' "$c" | grep -c . || true)
+  if [ "$n" != 1 ]; then echo "REPO_DIR_UNRESOLVED candidates=$n: $(echo $c)" >&2; exit 3; fi
+  d="$c"; src="single_git_dir"
+fi
+top=$(git -c safe.directory='"'"'*'"'"' -C "$d" rev-parse --show-toplevel 2>/dev/null) || { echo "REPO_DIR_NOT_A_GIT_WORKTREE: $d" >&2; exit 4; }
+head=$(git -c safe.directory='"'"'*'"'"' -C "$top" rev-parse HEAD 2>/dev/null || echo unknown)
+printf '"'"'{"repo_dir":"%s","source":"%s","head":"%s"}\n'"'"' "$top" "$src" "$head"
+'
+Command outputs captured
+PiInRepo: repo dir /testbed (testbed_git, HEAD 86bcd5d8890423240cecb331e19d347ab6b1c63c)
+Running command: mkdir -p /tmp/harbor-pi-agent && chmod 700 /tmp/harbor-pi-agent
+Command outputs captured
+Running command: pi_instruction_9e3cf072737f415ba5f87bbafb379fb5="$PI_INSTRUCTION_9E3CF072737F415BA5F87BBAFB379FB5"; unset PI_INSTRUCTION_9E3CF072737F415BA5F87BBAFB379FB5; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_9e3cf072737f415ba5f87bbafb379fb5" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model nvidia/nvidia/nemotron-3-ultra-550b-a55b --extension /tmp/harbor-pi-agent/max-turns.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/A/A-20261211T120603Z-r2-a1/sigma67__ytmusicapi-909_interfac__5s67UWp/agent/trajectory.json
+Collecting main service artifacts
