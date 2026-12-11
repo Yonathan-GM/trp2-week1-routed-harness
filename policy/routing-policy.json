@@ -1,0 +1,124 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-12-11",
+  "description": "routed-pi policy for the Week 1 final. Every number the plugin uses comes from this file. Explained in plain words in POLICY.md.",
+
+  "enabled": true,
+  "engine": "rules",
+  "start_tier": 0,
+
+  "off_switch": {
+    "pinned_model": { "provider": "nvidia", "id": "nvidia/nemotron-3-ultra-550b-a55b" },
+    "pinned_effort": "medium",
+    "note": "What `/route off` and ROUTER_MODE=off return Pi to: configuration A's model at Pi's default effort."
+  },
+
+  "tiers": [
+    { "tier": 0, "name": "cheap",  "model": { "provider": "nvidia", "id": "nvidia/nemotron-3.5-lightning-30b-a3b" }, "effort": "medium" },
+    { "tier": 1, "name": "strong", "model": { "provider": "nvidia", "id": "nvidia/nemotron-3-ultra-550b-a55b" }, "effort": "medium" }
+  ],
+
+  "subtasks": {
+    "model": { "provider": "google", "id": "gemini-3.5-flash-lite" },
+    "effort": "low",
+    "fallback_tier": 0,
+    "tools": ["read", "grep", "find", "ls", "bash"]
+  },
+
+  "prices": {
+    "unit": "USD per 1M tokens (list prices; we pay $0 on free tiers)",
+    "models": {
+      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+        "input": 0.025, "cache_read": 0.005, "output": 0.10,
+        "cache_write_mult": 1.0,
+        "cache_lifetime_s": 600,
+        "cache_coverage": 0.79,
+        "source": "OpenRouter GET /api/v1/models, list price of nvidia/nemotron-3.5-lightning, 2026-12-11 06:53 UTC (notes/prices.md). NVIDIA publishes no price for its free API.",
+        "cache_write_mult_source": "assumption: provider reports no cache writes and publishes no write premium; NOT fitted from cacheWrite=0 usage (design decision 3)",
+        "cache_lifetime_source": "observed LOWER BOUND: identical 8,061-token prompt still served from cache after gaps of 60, 300 and 600 s (scripts/probe_cache_lifetime.sh, 2026-12-11, logs/probes/nvidia-cache-lifetime-2026-12-11.jsonl); longer gaps not probed; NVIDIA documents none",
+        "cache_coverage_source": "observed: 6336 of 8044 prompt tokens cached on an identical repeat, 2026-12-11 probe (notes/harbor-plan.md)"
+      },
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+        "input": 0.30, "cache_read": 0.06, "output": 1.20,
+        "cache_write_mult": 1.0,
+        "cache_lifetime_s": 600,
+        "cache_coverage": 0.54,
+        "source": "OpenRouter GET /api/v1/models, list price of nvidia/nemotron-3-ultra-550b-a55b, 2026-12-11 06:53 UTC (notes/prices.md).",
+        "cache_write_mult_source": "assumption, as above",
+        "cache_lifetime_source": "observed lower bound, as above (ultra also warm at 60/300/600 s)",
+        "cache_coverage_source": "observed: 4,384 of 8,061 prompt tokens cached on identical repeats at 60/300/600 s gaps, 2026-12-11 probe"
+      },
+      "google/gemini-3.5-flash-lite": {
+        "input": 0.30, "cache_read": 0.03, "output": 2.50,
+        "cache_write_mult": 1.0,
+        "cache_lifetime_s": 0,
+        "cache_coverage": 0.0,
+        "source": "https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite, Standard paid tier, verified 2026-12-11 (notes/prices.md)",
+        "cache_write_mult_source": "sub-tasks only: always a cold start, so no write premium is estimated",
+        "cache_lifetime_source": "free tier: context caching 'Not available' (pricing page, 2026-12-11), so lifetime 0",
+        "cache_coverage_source": "free tier: no caching"
+      }
+    }
+  },
+
+  "budget": {
+    "cost_ceiling_per_task_usd": 0.10,
+    "cost_ceiling_note": "list-price estimate; a step-up is refused if the projected task cost would exceed it",
+    "latency_target_s": 6.0,
+    "latency_note": "median seconds per LLM call; reported in every receipt, NOT used to switch models"
+  },
+
+  "floors": [
+    {
+      "name": "build-and-dependency-files",
+      "min_tier": 1,
+      "paths": ["setup.py", "setup.cfg", "pyproject.toml", "requirements*.txt", "tox.ini", "noxfile.py",
+                "**/conftest.py", "**/migrations/**", ".github/**", "*.lock", "Makefile"],
+      "hold_turns": 3,
+      "why": "A wrong change here breaks the whole build or test run, not one function."
+    }
+  ],
+
+  "signals": {
+    "test_command_pattern": "\\b(pytest|py\\.test|tox|nox|nosetests|python[0-9.]* -m (pytest|unittest)|go test|cargo test|npm (run )?test|mvn test|gradle test)\\b",
+    "test_failed_pattern": "\\b\\d+ (failed|errors?)\\b|^FAILED |\\bFAILED\\b|Traceback \\(most recent call last\\)",
+    "test_passed_pattern": "\\b\\d+ passed\\b|^OK\\b|\\bok\\s+\\S+\\s+[0-9.]+s\\b|^(ℹ|#) pass [1-9]",
+    "ignore_failed_commands_pattern": "^\\s*(cd [^;&|]+(&&|;)\\s*)?(grep|rg|ag|find|ls|test|\\[|which|diff|cmp)\\b",
+    "edit_tools": ["edit", "write"],
+    "window_turns": 6
+  },
+
+  "step_up": {
+    "to_tier": 1,
+    "rules": {
+      "failed_commands":        { "min": 3, "why": "3+ failed commands in the last window_turns turns" },
+      "failing_tests_repeat":   { "min": 2, "why": "tests still failing on 2+ runs in a row" },
+      "same_file_edits":        { "min": 4, "why": "the same file edited 4+ times: going round in circles" },
+      "turns_without_progress": { "min": 10, "why": "10+ turns with no successful edit and no improvement in tests" }
+    }
+  },
+
+  "step_down": {
+    "to_tier": 0,
+    "rules": {
+      "tests_pass_after_edit": { "enabled": true, "why": "the fix works: finishing touches don't need the strong model" },
+      "clean_turns":           { "min": 8, "why": "8 turns on the strong model with no failed command or failing test" }
+    },
+    "requires_payback": true
+  },
+
+  "no_switch": {
+    "after_failed_turn": true,
+    "min_dwell_turns": 3,
+    "final_turns_reserved": 4,
+    "note": "after_failed_turn is design decision 1; floors override min_dwell_turns and final_turns_reserved, never after_failed_turn"
+  },
+
+  "estimator": {
+    "payback_horizon_calls": 8,
+    "expected_output_window_k": 5,
+    "chars_per_token": 4
+  },
+
+  "max_turns": 80
+}
