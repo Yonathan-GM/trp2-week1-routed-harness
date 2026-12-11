@@ -1,12 +1,14 @@
 # Context for Claude Code
 
 ## RESUME HERE (written 2026-12-11 ~14:15 UTC, before the 1 h PC shutdown)
-**Status (2026-12-11 ~17:20 UTC):** A restarted from scratch 16:23 UTC (nohup, `runs/A-run.log`);
-copier-2646 done (reward 1.0, 80 working + 59 429 turns). Overnight chain `scripts/overnight.sh`
-(nohup, progress in `runs/overnight.log`) waits for A, then runs B → pdoc-806 Best rerun → Best
-held-out, with checks + key grep + commit + push after each. It STOPs (logged `STOP:`) on: an install
-failing twice, a key in output, a run-script error, or plugin/policy differing from 7ad6e0c. If the
-PC restarted mid-way: read runs/overnight.log, then rerun only the configs not yet done (commands below).
+**Status (2026-12-11 18:50 UTC):** A restarted from scratch 16:23 UTC (`runs/A-run.log`):
+copier 1.0, fusesoc 1.0, pyinfra 0.0 (completed); hermes-webui INTERRUPTED (PC slept ~17:51 UTC;
+`runs/A/interrupted.jsonl`); ytmusicapi running since 18:48 UTC. `runs/resume-after-sleep.sh` (nohup)
+waits for A, reruns hermes once (`runs/A-rerun-interrupted.log`), then execs `scripts/overnight.sh`:
+B → pdoc-806 Best rerun → Best held-out, checks + key grep + commit + push after each
+(progress in `runs/overnight.log`). It STOPs (logged `STOP:`) on: an install failing twice, a key in
+output, a run-script error, or plugin/policy differing from 7ad6e0c. If the PC slept/restarted again:
+read runs/overnight.log, mark broken trials `interrupted`, rerun them once, then the configs not done.
 Results table: `python3 -I scripts/collect_results.py --root runs --configs A,B,Best --heldout`.
 - Working-turn cap checked live 13:19–13:23 UTC (ultra, pdoc-806, cap 15): 26 turns, 10 of them 429s,
   stopped at 15 working turns; check_pinned passes (`notes/evidence/tuning/turncap-check-A-pdoc-806/`).
