@@ -7,7 +7,7 @@
 # Env (optional):
 #   DATASET      default swe-rebench/swe-rebench-leaderboard
 #   N_CONCURRENT default 2      MAX_TURNS default 80      PI_VERSION default 1.8.0
-#   MAX_ATTEMPTS default 3      BACKOFF_S default 120 (doubles after each rate-limited attempt)
+#   MAX_ATTEMPTS default 3      BACKOFF_S default 120 (doubles after each rerun round)   CHUNK default 4
 #   DRY_RUN=1    pass --dry-run to Harbor and stop after the first attempt
 #
 # Configurations (CLAUDE.md, decided 2026-12-11):
@@ -18,9 +18,16 @@
 # only difference between them.
 #   INSTALL_ONLY=1  build the env + install the agent + resolve the repo dir, no model calls (dry check)
 #
-# 429 handling: Pi retries a 429 itself (same model). After each attempt this script logs every 429
-# event to <out>/<config>/429.jsonl (scripts/scan_429.py). Tasks whose run was killed by a 429 are
-# re-run, after a back-off, up to MAX_ATTEMPTS. Every attempt is kept and listed in attempts.jsonl.
+# 429 handling (safety net for held-out runs):
+#   - Pi retries a 429 itself (same model, 3 tries). Every 429 event is logged to <out>/429.jsonl.
+#   - A trial that ENDS because of 429s (Pi gave up) is marked "rate_limited" in <out>/trial_status.jsonl:
+#     an infrastructure failure, NOT a model failure. Every other trial is marked "completed".
+#   - Ids run in chunks of CHUNK (default 4). After the first rate-limited trial, every later chunk and
+#     every rerun runs at -n 1.
+#   - Rate-limited tasks are rerun after the whole batch, after a back-off (BACKOFF_S, doubling), up
+#     to MAX_ATTEMPTS attempts per task. A task still rate-limited after that stays "rate_limited";
+#     RESULTS.md and KNOWN_GAPS.md count such tasks separately.
+#   - Every attempt is kept (separate job dirs) and listed in attempts.jsonl.
 # Keys come from the environment only (NVIDIA_API_KEY; GEMINI_API_KEY for Best) and are never printed.
 set -euo pipefail
 
@@ -28,7 +35,7 @@ CONFIG=${1:?config A|B|Best}; IDS_FILE=${2:?ids file}; OUT_ROOT=${3:-runs}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 DATASET=${DATASET:-swe-rebench/swe-rebench-leaderboard}
 N_CONCURRENT=${N_CONCURRENT:-2}; MAX_TURNS=${MAX_TURNS:-80}; PI_VERSION=${PI_VERSION:-1.8.0}
-MAX_ATTEMPTS=${MAX_ATTEMPTS:-3}; BACKOFF_S=${BACKOFF_S:-120}
+MAX_ATTEMPTS=${MAX_ATTEMPTS:-3}; BACKOFF_S=${BACKOFF_S:-120}; CHUNK=${CHUNK:-4}
 export PATH="$HOME/.local/bin:$PATH"
 
 [ -n "${NVIDIA_API_KEY:-}" ] || { echo "NVIDIA_API_KEY is not set" >&2; exit 2; }
@@ -39,7 +46,12 @@ case "$CONFIG" in
         AGENT=(-a harbor_ext.routed_pi:RoutedPi); MODEL=nvidia/nvidia/nemotron-3.5-lightning-30b-a3b
         # ${GEMINI_API_KEY} is a template Harbor resolves from the host env: the key is not in argv.
         EXTRA=(--ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' --ae ROUTER_OUT=/logs/agent/router) ;;
-  *) echo "config must be A, B or Best" >&2; exit 2 ;;
+  BestJudge) # TUNING ONLY: Best with engine 2 (llm-judge) instead of rules; never on held-out ids
+        [ -n "${GEMINI_API_KEY:-}" ] || { echo "GEMINI_API_KEY is not set" >&2; exit 2; }
+        AGENT=(-a harbor_ext.routed_pi:RoutedPi); MODEL=nvidia/nvidia/nemotron-3.5-lightning-30b-a3b
+        EXTRA=(--ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' --ae ROUTER_OUT=/logs/agent/router --ae ROUTER_ENGINE=llm-judge)
+        case "$OUT_ROOT" in runs|runs/|*/runs|*/runs/) echo "BestJudge is for tuning only, not runs/" >&2; exit 2 ;; esac ;;
+  *) echo "config must be A, B, Best (or BestJudge for tuning)" >&2; exit 2 ;;
 esac
 
 # Ids may be bare (owner__repo-N) or prefixed (org/owner__repo-N); the dataset names tasks "org/<id>".
@@ -49,38 +61,48 @@ mapfile -t IDS < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|.*/||' "$IDS_FIL
 [ ${#IDS[@]} -gt 0 ] || { echo "no task ids in $IDS_FILE" >&2; exit 2; }
 OUT="$OUT_ROOT/$CONFIG"; mkdir -p "$OUT"
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-pending=("${IDS[@]}"); backoff=$BACKOFF_S
+n_now=$N_CONCURRENT; backoff=$BACKOFF_S; deferred=(); round=0
 
-for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-  job="$CONFIG-$STAMP-a$attempt"
-  inc=(); for id in "${pending[@]}"; do inc+=(-i "*/$id"); done
-  echo "[$(date -u +%T)] $CONFIG attempt $attempt: ${#pending[@]} task(s) → $OUT/$job"
+# run_job <attempt> <ids...>: one harbor job; appends rate-limited ids to $killed
+run_job() {
+  local attempt=$1; shift; round=$((round + 1))
+  local job="$CONFIG-$STAMP-r$round-a$attempt" inc=() id rc
+  for id in "$@"; do inc+=(-i "*/$id"); done
+  echo "[$(date -u +%T)] $CONFIG round $round (attempt $attempt, -n $n_now): $# task(s) → $OUT/$job"
   set +e
   harbor run -d "$DATASET" "${inc[@]}" "${AGENT[@]}" -m "$MODEL" --api-key-name NVIDIA_API_KEY \
     --ak version="$PI_VERSION" --ak max_turns="$MAX_TURNS" "${EXTRA[@]}" \
-    -n "$N_CONCURRENT" -o "$OUT" --job-name "$job" ${DRY_RUN:+--dry-run} ${INSTALL_ONLY:+--install-only} \
+    -n "$n_now" -o "$OUT" --job-name "$job" ${DRY_RUN:+--dry-run} ${INSTALL_ONLY:+--install-only} \
     > "$OUT/$job.console.log" 2>&1
   rc=$?
   set -e
-  echo "{\"job\":\"$job\",\"attempt\":$attempt,\"tasks\":$(printf '%s\n' "${pending[@]}" | python3 -I -c 'import json,sys;print(json.dumps(sys.stdin.read().split()))'),\"harbor_exit\":$rc,\"started\":\"$STAMP\",\"ended\":\"$(date -u +%FT%TZ)\"}" >> "$OUT/attempts.jsonl"
-  [ -n "${DRY_RUN:-}" ] && { tail -5 "$OUT/$job.console.log"; exit "$rc"; }
-  [ -n "${INSTALL_ONLY:-}" ] && { tail -5 "$OUT/$job.console.log"; echo "install-only: repo dirs in $OUT/$job/*/agent/repo-dir.json"; exit "$rc"; }
+  echo "{\"job\":\"$job\",\"round\":$round,\"attempt\":$attempt,\"n_concurrent\":$n_now,\"tasks\":$(printf '%s\n' "$@" | python3 -I -c 'import json,sys;print(json.dumps(sys.stdin.read().split()))'),\"harbor_exit\":$rc,\"ended\":\"$(date -u +%FT%TZ)\"}" >> "$OUT/attempts.jsonl"
+  if [ -n "${DRY_RUN:-}" ]; then tail -5 "$OUT/$job.console.log"; exit "$rc"; fi
+  if [ -n "${INSTALL_ONLY:-}" ]; then tail -5 "$OUT/$job.console.log"; echo "install-only: repo dirs in $OUT/$job/*/agent/repo-dir.json"; killed=(); return 0; fi
   [ -d "$OUT/$job" ] || { echo "harbor wrote no job dir (exit $rc); see $OUT/$job.console.log" >&2; exit 1; }
-
-  n_trials=$(ls -d "$OUT/$job"/*/ 2>/dev/null | wc -l)
-  [ "$n_trials" -eq "${#pending[@]}" ] || echo "WARNING: ${#pending[@]} task(s) requested, $n_trials trial(s) found" >&2
-
-  mapfile -t killed < <(python3 -I "$REPO/scripts/scan_429.py" "$OUT/$job" "$OUT/429.jsonl")
-  echo "[$(date -u +%T)] attempt $attempt done (harbor exit $rc); 429 events so far: $(wc -l < "$OUT/429.jsonl" 2>/dev/null || echo 0); killed by rate limit: ${#killed[@]}"
-  [ ${#killed[@]} -eq 0 ] && break
-  pending=("${killed[@]}")
-  if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
-    echo "[$(date -u +%T)] backing off ${backoff}s before re-running: ${pending[*]}"
-    sleep "$backoff"; backoff=$((backoff * 2))
-  else
-    echo "still rate-limited after $MAX_ATTEMPTS attempts: ${pending[*]}" >&2
+  local n_trials; n_trials=$(ls -d "$OUT/$job"/*/ 2>/dev/null | wc -l)
+  [ "$n_trials" -eq "$#" ] || echo "WARNING: $# task(s) requested, $n_trials trial(s) found" >&2
+  mapfile -t killed < <(python3 -I "$REPO/scripts/scan_429.py" "$OUT/$job" "$OUT/429.jsonl" "$OUT/trial_status.jsonl")
+  echo "[$(date -u +%T)] round $round done (harbor exit $rc); 429 events so far: $(wc -l < "$OUT/429.jsonl" 2>/dev/null || echo 0); rate_limited: ${#killed[@]} ${killed[*]}"
+  if [ ${#killed[@]} -gt 0 ] && [ "$n_now" -gt 1 ]; then
+    n_now=1; echo "[$(date -u +%T)] rate-limited trial seen: -n 1 for the rest of this batch"
   fi
+}
+
+# Pass 1: every id once, in chunks.
+for ((i = 0; i < ${#IDS[@]}; i += CHUNK)); do
+  run_job 1 "${IDS[@]:i:CHUNK}"
+  deferred+=("${killed[@]}")
 done
+# Later passes: rerun rate-limited tasks at -n 1, after a back-off.
+for attempt in $(seq 2 "$MAX_ATTEMPTS"); do
+  [ ${#deferred[@]} -eq 0 ] && break
+  n_now=1
+  echo "[$(date -u +%T)] backing off ${backoff}s, then rerunning rate-limited: ${deferred[*]}"
+  sleep "$backoff"; backoff=$((backoff * 2))
+  run_job "$attempt" "${deferred[@]}"; deferred=("${killed[@]}")
+done
+[ ${#deferred[@]} -eq 0 ] || echo "STILL rate_limited after $MAX_ATTEMPTS attempts (count separately in RESULTS): ${deferred[*]}" >&2
 
 # Key-leak check over everything this config wrote (prints nothing secret).
 for v in NVIDIA_API_KEY GEMINI_API_KEY; do

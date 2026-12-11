@@ -64,19 +64,45 @@ Harbor installs Node and Pi with npm inside every task container (`agent_setup` 
 - **Cache writes:** none reported. The write premium is assumed to be 1.0×, not measured (design
   decision 3 forbids fitting it from `cacheWrite: 0` routes).
 
-### G6. NVIDIA rate limits are unknown
+### G6. NVIDIA rate limits are unknown; rate-limited trials are counted separately
 - **What we know:** the account page shows no credits or limits (2026-12-11), and responses carry no
   rate-limit headers. A forum report suggests about 40 requests per minute; this is unofficial.
-- **How runs handle it:** they back off on 429 and log every 429
-  (`scripts/run_config.sh`, `runs/<config>/429.jsonl`).
+- **Seen on tuning:** with Best and B running at the same time, B got three 429s. Pi retried after
+  2–4 s and recovered (`notes/evidence/tuning/B-20261211T084102Z-a1/429.jsonl`). Pi gives up after 3
+  retries.
+- **How runs handle it** (`scripts/run_config.sh`, `scripts/scan_429.py`):
+  - Every 429 is logged to `runs/<config>/429.jsonl`.
+  - A trial that **ends** because of 429s (Pi's retries ran out, or the last message is a 429 error) is
+    marked `rate_limited` in `runs/<config>/trial_status.jsonl`. It is an infrastructure failure, not
+    a model failure.
+  - From then on, that batch runs at `-n 1`.
+  - The task is rerun after the batch, after a back-off, up to 3 attempts. All attempts are kept.
+- **In RESULTS.md:** rate-limited trials are counted in their own column and are not counted as
+  model failures. A task still `rate_limited` after every attempt is listed by id, and the counts here
+  are filled from `trial_status.jsonl`.
+  - Rate-limited trials so far (held-out): _to fill_.
+- **Effect a 429 can have without ending the trial:** if Pi's retry succeeds, the trial counts as
+  normal, but its wall-clock time and latency include the back-off.
 
 ## Plugin scope
 
-### G7. Planned but not yet built
-- the llm-judge engine;
-- the `subtask` tool (Gemini flash-lite). Second-level routing is therefore not yet exercised.
-
-(Update when built or dropped.)
+### G7. Engine 2 and sub-tasks: built, used and measured only on tuning tasks
+- **Status:** the llm-judge engine and the `subtask` tool were built on 2026-12-11 (plugin 0.2.0,
+  policy 1.1.0). Unit tests (`tests/judge.test.ts`, `tests/subtask.test.ts`) and live smoke runs
+  pass (`logs/smoke/*-llm-judge`, `logs/smoke/*-subtask`).
+- **Engine 2 (llm-judge):** compared on the tuning task only (`BestJudge` in `scripts/run_config.sh`).
+  Best's held-out runs use the rules engine.
+- **The subtask tool:**
+  - It is used only if the main model chooses to call it. In the smoke run it was called only
+    because the prompt asked for it. Whether Nemotron calls it unprompted is measured on Best's
+    held-out runs, and reported from the `subtask` records (0 calls means second-level routing was
+    available but unused).
+  - First tuning evidence: in the BestJudge run on the tuning task (2026-12-11), Nemotron did not call
+    `subtask` once in 57 calls (`notes/evidence/tuning/BestJudge-*_policy-1.1.0/`).
+  - **Confound:** Best has one tool that A and B do not have. A and B load no plugin, so a
+    difference between Best and A or B may come partly from the extra tool, not only from routing.
+- **Gemini free tier:** no context caching, and prompts may be used by Google to improve its
+  products. Only the helper's spec and the files it reads are sent.
 
 ### G8. Floors only catch edits through Pi's `edit` and `write` tools
 A shell command that changes a protected file (for example `sed -i … setup.py`) is not blocked.

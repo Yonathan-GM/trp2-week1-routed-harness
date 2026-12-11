@@ -1,0 +1,34 @@
+{
+  "trial": "tobymao__sqlglot-4696__efTGuQB",
+  "task": "swe-rebench/tobymao__sqlglot-4696",
+  "reward": 1.0,
+  "wall_s": 258.854979,
+  "environment_setup_s": 5.410973,
+  "agent_setup_s": 100.058211,
+  "agent_execution_s": 144.543179,
+  "verifier_s": 3.688909,
+  "llm_calls": 35,
+  "stop_reasons": {
+    "toolUse": 34,
+    "stop": 1
+  },
+  "models": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 19,
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 16
+  },
+  "tokens_uncached_in": 76982,
+  "tokens_cache_read": 191168,
+  "tokens_cache_write": 0,
+  "tokens_out": 5548,
+  "tokens_reasoning": 1738,
+  "cache_hit_rate": 0.713,
+  "max_prompt_tokens": 15732,
+  "median_call_latency_s": 2.8,
+  "p90_call_latency_s": 7.64,
+  "harbor_totals": {
+    "n_input_tokens": 268150,
+    "n_cache_tokens": 191168,
+    "n_output_tokens": 5548,
+    "cost_usd": null
+  }
+}

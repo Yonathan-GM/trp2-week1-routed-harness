@@ -131,6 +131,15 @@ These are commitments the final plugin must keep. PREDICTIONS.md relies on them.
 - [x] Tuning runs with repo start dir (sqlglot-4696, 2026-12-11; notes/evidence/tuning/): A, B, Best all
       reward 1.0. B hit 3× NVIDIA 429 while Best ran alongside (Pi retried, recovered). check_pinned
       passes for A and B; check_trace --heldout passes for Best (6 switches).
-- [ ] llm-judge, then subtask tool (only after Best works; KNOWN_GAPS G7 until then)
+- [x] 429 safety net (2026-12-11): trial ended by 429 → "rate_limited" in runs/<cfg>/trial_status.jsonl,
+      rerun after the batch, -n 1 from then on (chunks of 4); counted separately in RESULTS/KNOWN_GAPS G6.
+      Tested with a stub harbor. CLAIMS draft: receipt "if pinned to A" est $0.082 vs A measured $0.135.
+- [x] Plugin 0.2.0 / policy 1.1.0: llm-judge engine (ROUTER_ENGINE=llm-judge; tuning config BestJudge)
+      and read-only `subtask` tool (gemini flash-lite → lightning fallback). 38 tests pass; live
+      smokes pass (logs/smoke/*-llm-judge, *-subtask).
+- [x] Tuning (sqlglot-4696, policy 1.1.1): Best rules 1.0 (35 calls, $0.022 list), BestJudge 1.0
+      (43 calls + 12 judge, $0.016, but agent time 334 s vs 145 s). Judge 1.1.0 run had consulted every
+      turn + 9/32 truncated → fixed in 1.1.1. Nemotron never called `subtask` unprompted (3 runs).
+      Best for held-out = rules engine.
 - [ ] HELDOUT.md committed (Friday)
 - [ ] Plugin, POLICY, DESIGN; A / B / Best runs; RESULTS, FAILURES, CLAIMS, KNOWN_GAPS, MEMO

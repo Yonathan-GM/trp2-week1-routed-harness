@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Find rate-limit (HTTP 429) events in a Harbor job of the Pi agent.
 
-Usage: python3 -I scripts/scan_429.py <job-dir> <log.jsonl>
+Usage: python3 -I scripts/scan_429.py <job-dir> <log.jsonl> [status.jsonl]
   Appends one JSONL line per 429 event to <log.jsonl>:
     {job, trial, task, source, attempt, delay_ms, message}
-  Prints, one per line, the task ids (without the "org/" prefix) whose run was KILLED by rate limits:
-  Pi's own retries ran out on a 429 (`auto_retry_end` with success false and a 429 final error),
-  or Harbor recorded an exception mentioning 429. These are infrastructure failures; the run script
-  re-runs them after a back-off. Tasks that met 429s but recovered are logged, not re-run.
+  Prints, one per line, the task ids (without the "org/" prefix) whose trial ENDED because of rate
+  limits ("rate_limited"):
+    - Pi's own retries ran out on a 429 (`auto_retry_end` with success false), or
+    - the session's LAST assistant message is stopReason "error" with a 429 message, or
+    - Harbor recorded an exception mentioning 429.
+  These are infrastructure failures, not model failures: the run script re-runs them later at -n 1.
+  Tasks that met 429s but recovered are logged, not re-run.
+  If status.jsonl is given, appends one line per trial: {job, trial, task, status, reward, n_429},
+  status "rate_limited" or "completed". scripts/collect_results.py reads it.
 
 Sources read (all written by Harbor / Pi, nothing else):
   <trial>/agent/pi.txt     Pi JSON event stream: auto_retry_start / auto_retry_end
@@ -23,7 +28,7 @@ import sys
 RATE = re.compile(r"\b429\b|rate[ -]?limit|too many requests", re.I)
 
 
-def scan(job, log_path):
+def scan(job, log_path, status_path=None):
     killed = []
     with open(log_path, "a") as log:
         for trial in sorted(glob.glob(os.path.join(job, "*", "result.json"))):
@@ -48,6 +53,19 @@ def scan(job, log_path):
                     if ev.get("type") == "auto_retry_end" and ev.get("success") is False and RATE.search(msg):
                         log.write(json.dumps({**base, "source": "pi.auto_retry_end", "message": msg[:300]}) + "\n")
                         dead = True
+            last = None
+            for sess in glob.glob(os.path.join(tdir, "agent", "pi", "sessions", "*.jsonl")):
+                for line in open(sess, errors="replace"):
+                    try:
+                        m = json.loads(line).get("message")
+                    except ValueError:
+                        continue
+                    if isinstance(m, dict) and m.get("role") == "assistant":
+                        last = m
+            if last and last.get("stopReason") == "error" and RATE.search(str(last.get("errorMessage") or "")):
+                log.write(json.dumps({**base, "source": "pi.session_last_message",
+                                      "message": str(last.get("errorMessage"))[:300]}) + "\n")
+                dead = True
             plugin_log = os.path.join(tdir, "agent", "router", "429.jsonl")
             if os.path.exists(plugin_log):
                 for line in open(plugin_log):
@@ -59,9 +77,17 @@ def scan(job, log_path):
                 dead = True
             if dead:
                 killed.append(task)
+            if status_path:
+                log.flush()
+                n429 = sum(1 for l in open(log_path) if json.loads(l).get("trial") == base["trial"]
+                           and json.loads(l).get("job") == base["job"])
+                reward = ((r.get("verifier_result") or {}).get("rewards") or {}).get("reward")
+                with open(status_path, "a") as st:
+                    st.write(json.dumps({**base, "status": "rate_limited" if dead else "completed",
+                                         "reward": reward, "n_429": n429}) + "\n")
     return killed
 
 
 if __name__ == "__main__":
-    for t in scan(sys.argv[1], sys.argv[2]):
+    for t in scan(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None):
         print(t)

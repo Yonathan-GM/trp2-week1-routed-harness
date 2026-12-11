@@ -12,3 +12,6 @@ and where present `repo-dir.json`, the routed-pi `decisions.jsonl` and `receipt.
 | `Best-20261211T084042Z-a1` | Best rerun with Pi started in the repo (PiInRepo) |
 | `B-20261211T084102Z-a1` | B (PiInRepo, lightning pinned) |
 | `A-20261211T084748Z-a1` | A (PiInRepo, ultra pinned), run after Best+B finished |
+| `BestJudge-20261211T090344Z-r1-a1_policy-1.1.0` | BestJudge (llm-judge engine, policy 1.1.0): reward 1.0; 32 judge calls, 9 cut at 2048 tokens, consulted every turn 13–31 → policy 1.1.1 fix; subtask tool not called |
+| `Best-20261211T091548Z-r1-a1_policy-1.1.1` | Best (rules, plugin 0.2.0 with subtask tool): reward 1.0, 35 calls, 4 switches, $0.022; subtask not called |
+| `BestJudge-20261211T092018Z-r1-a1_policy-1.1.1` | BestJudge after the fix: reward 1.0, 43 calls, 12 judge calls (0 truncated), $0.016 incl. judge; subtask not called |

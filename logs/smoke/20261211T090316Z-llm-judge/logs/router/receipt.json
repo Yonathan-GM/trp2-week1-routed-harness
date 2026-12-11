@@ -1,0 +1,46 @@
+{
+  "reason": "agent_settled",
+  "policy_version": "1.1.0",
+  "calls": 5,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 5,
+      "input": 5916,
+      "cacheRead": 4224,
+      "cacheWrite": 0,
+      "output": 441,
+      "usd": 0.00021312000000000005
+    }
+  },
+  "tokens": {
+    "uncached_input": 5916,
+    "cached_input": 4224,
+    "cache_write": 0,
+    "output": 441
+  },
+  "cache_hit_rate": 0.4165680473372781,
+  "cost_usd_list_price": {
+    "uncached_input": 0.0001479,
+    "cached_input": 0.00002112,
+    "output": 0.0000441,
+    "total": 0.00021312000000000005
+  },
+  "routing_overhead": {
+    "calls": 1,
+    "input": 518,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "output": 722,
+    "usd": 0.00008515000000000001
+  },
+  "total_cost_incl_overhead_usd": 0.00029827000000000006,
+  "estimated_cost_if_pinned_to_A_usd": 0.00255744,
+  "estimate_note": "ESTIMATE: the same calls with the same token counts repriced at nvidia/nvidia/nemotron-3-ultra-550b-a55b list prices. It assumes this run's trajectory: a run pinned to A makes different calls and can carry a larger context (tuning task: estimate $0.082, measured A $0.135; CLAIMS.md). Not evidence of savings.",
+  "median_latency_s": 1.207,
+  "latency_target_s": 6,
+  "latency_target_met": true,
+  "cost_ceiling_usd": 0.1,
+  "rate_limited_responses_429": 0,
+  "price_note": "List prices from the policy file; we paid $0 on free tiers."
+}

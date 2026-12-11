@@ -1,0 +1,59 @@
+{
+  "reason": "agent_settled",
+  "policy_version": "1.1.1",
+  "calls": 35,
+  "switches": 4,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 19,
+      "input": 38176,
+      "cacheRead": 103488,
+      "cacheWrite": 0,
+      "output": 2641,
+      "usd": 0.0017359399999999998
+    },
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 16,
+      "input": 38806,
+      "cacheRead": 87680,
+      "cacheWrite": 0,
+      "output": 2907,
+      "usd": 0.020391
+    }
+  },
+  "tokens": {
+    "uncached_input": 76982,
+    "cached_input": 191168,
+    "cache_write": 0,
+    "output": 5548
+  },
+  "cache_hit_rate": 0.7129144135744919,
+  "cost_usd_list_price": {
+    "uncached_input": 0.012596199999999998,
+    "cached_input": 0.0057782400000000005,
+    "output": 0.0037524999999999993,
+    "total": 0.022126939999999998
+  },
+  "routing_overhead": {
+    "calls": 0,
+    "input": 0,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "output": 0,
+    "usd": 0
+  },
+  "subtasks": {
+    "attempts": 0,
+    "by_model": {},
+    "usd": 0
+  },
+  "total_cost_incl_overhead_usd": 0.022126939999999998,
+  "estimated_cost_if_pinned_to_A_usd": 0.04122228000000001,
+  "estimate_note": "ESTIMATE: the same calls with the same token counts repriced at nvidia/nvidia/nemotron-3-ultra-550b-a55b list prices. It assumes this run's trajectory: a run pinned to A makes different calls and can carry a larger context (tuning task: estimate $0.082, measured A $0.135; CLAIMS.md). Not evidence of savings.",
+  "median_latency_s": 2.801,
+  "latency_target_s": 6,
+  "latency_target_met": true,
+  "cost_ceiling_usd": 0.1,
+  "rate_limited_responses_429": 0,
+  "price_note": "List prices from the policy file; we paid $0 on free tiers."
+}

@@ -6,10 +6,12 @@
 #
 # Usage: scripts/smoke_routed_pi.sh [out-dir]       (default logs/smoke/<UTC stamp>)
 #   MODE=off scripts/smoke_routed_pi.sh             → checks the off switch instead (pinned to A)
+#   ENGINE=llm-judge FORCE_UP= scripts/smoke_routed_pi.sh   → engine 2 (judge), no forced switch
+#   PROMPT='...' overrides the task prompt (e.g. to exercise the subtask tool)
 # Needs NVIDIA_API_KEY in the environment; passed to docker by name only.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-OUT=${1:-$REPO/logs/smoke/$(date -u +%Y%m%dT%H%M%SZ)${MODE:+-$MODE}}
+OUT=$(realpath -m "${1:-$REPO/logs/smoke/$(date -u +%Y%m%dT%H%M%SZ)${MODE:+-$MODE}${ENGINE:+-$ENGINE}}")
 [ -n "${NVIDIA_API_KEY:-}" ] || { echo "NVIDIA_API_KEY not set" >&2; exit 2; }
 mkdir -p "$OUT/work" "$OUT/logs"
 
@@ -31,11 +33,11 @@ test("mul", () => assert.equal(mul(2, 3), 6));
 J
 git -C "$OUT/work" init -q && git -C "$OUT/work" add -A && git -C "$OUT/work" -c user.email=smoke@local -c user.name=smoke commit -qm toy
 
-PROMPT='The test suite in this directory fails. Run `npm test`, find the bug in calc.js, fix it, and run `npm test` again to confirm. Be brief.'
+PROMPT=${PROMPT:-'The test suite in this directory fails. Run `npm test`, find the bug in calc.js, fix it, and run `npm test` again to confirm. Be brief.'}
 docker run --rm -i \
-  -e NVIDIA_API_KEY \
+  -e NVIDIA_API_KEY -e GEMINI_API_KEY \
   -e ROUTER_POLICY=/policy/routing-policy.json -e ROUTER_OUT=/logs/router \
-  -e ROUTER_MODE="${MODE:-on}" -e ROUTER_FORCE_STEP_UP_AT="${FORCE_UP:-2}" \
+  -e ROUTER_MODE="${MODE:-on}" -e ROUTER_FORCE_STEP_UP_AT="${FORCE_UP-2}" -e ROUTER_ENGINE="${ENGINE:-}" \
   -e PROBE_MAX_REQUESTS=12 -e PROBE_LOG=/logs/probe.jsonl -e PROBE_RUN_ID=smoke \
   -v "$REPO/plugin/routed-pi:/plugin:ro" -v "$REPO/policy:/policy:ro" \
   -v "$OUT/work:/work" -v "$OUT/logs:/logs" -w /work \
