@@ -5,3 +5,9 @@
 [2026-12-11T19:32:23Z] A run script exited: [19:17:48] round 2 done (harbor exit 0); 429 events so far: 212; to rerun (rate_limited or infra_failed, see trial_status.jsonl): 0  done: runs/A 
 [2026-12-11T19:32:23Z] A check_pinned: 6 pass, 0 FAIL lines
 [2026-12-11T19:32:23Z] A summary: | A | all 5 | 2/5 | – | 1.0812 | 0.5406 (0.1523 / 0.3460 / 0.0423) | 0.919 | 3.03 | 1320 | 0 | 220 |
+[2026-12-11T19:32:24Z] committed c9dc9ed: Held-out A: all five ids (retry 15, working-turn cap, -n 1) (key check: no)
+[2026-12-11T19:32:40Z] pushed c9dc9ed
+[2026-12-11T19:32:40Z] start B on runs/heldout-ids.txt (-n 2, MAX_ATTEMPTS=2) → runs/B
+[2026-12-11T20:10:09Z] B finished (run script exit 0)
+[2026-12-11T20:10:09Z] B check_pinned: 5 pass, 0 FAIL lines
+[2026-12-11T20:10:09Z] B summary: | B | all 5 | 0/5 | – | 0.0729 | – | 0.951 | 2.75 | 746 | 0 | 0 |

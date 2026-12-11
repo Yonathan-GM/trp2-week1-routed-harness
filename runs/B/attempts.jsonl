@@ -1,0 +1,2 @@
+{"job":"B-20261211T193240Z-r1-a1","round":1,"attempt":1,"n_concurrent":2,"tasks":["nesquena__hermes-webui-330_interface", "pyinfra-dev__pyinfra-1679_interface", "copier-org__copier-2646", "olofk__fusesoc-776_interface"],"harbor_exit":0,"ended":"2026-12-11T20:01:27Z"}
+{"job":"B-20261211T193240Z-r2-a1","round":2,"attempt":1,"n_concurrent":2,"tasks":["sigma67__ytmusicapi-909_interface"],"harbor_exit":0,"ended":"2026-12-11T20:10:09Z"}
