@@ -128,7 +128,9 @@ These are commitments the final plugin must keep. PREDICTIONS.md relies on them.
       no extension; Best = RoutedPi(PiInRepo). Held-out check (no model calls):
       `INSTALL_ONLY=1 scripts/run_config.sh B <ids> <out>` then `scripts/verify_repo_dirs.py <job>`.
       Pinning check for A/B trials: `scripts/check_pinned.py <trial> <provider/model>`.
-- [ ] Tuning runs with repo start dir: Best (rerun), B, A
+- [x] Tuning runs with repo start dir (sqlglot-4696, 2026-12-11; notes/evidence/tuning/): A, B, Best all
+      reward 1.0. B hit 3× NVIDIA 429 while Best ran alongside (Pi retried, recovered). check_pinned
+      passes for A and B; check_trace --heldout passes for Best (6 switches).
 - [ ] llm-judge, then subtask tool (only after Best works; KNOWN_GAPS G7 until then)
 - [ ] HELDOUT.md committed (Friday)
 - [ ] Plugin, POLICY, DESIGN; A / B / Best runs; RESULTS, FAILURES, CLAIMS, KNOWN_GAPS, MEMO

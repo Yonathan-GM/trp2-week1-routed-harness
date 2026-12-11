@@ -11,3 +11,4 @@ and where present `repo-dir.json`, the routed-pi `decisions.jsonl` and `receipt.
 | `Best-20261211T083045Z-a1_old-start-dir` | first Best run: pipeline check only (Pi started in `/`) |
 | `Best-20261211T084042Z-a1` | Best rerun with Pi started in the repo (PiInRepo) |
 | `B-20261211T084102Z-a1` | B (PiInRepo, lightning pinned) |
+| `A-20261211T084748Z-a1` | A (PiInRepo, ultra pinned), run after Best+B finished |
