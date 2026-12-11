@@ -1,0 +1,17 @@
+PASS first record is plugin_loaded
+     plugin 0.3.0 · policy 1.2.0 · engine rules · mode on · test_switches {'ROUTER_FORCE_STEP_UP_AT': None, 'ROUTER_FORCE_STEP_DOWN_AT': None}
+PASS 63 decision records (one per LLM call)
+PASS every decision record has the provider-reported usage
+PASS calls numbered 1..n with no gaps
+     switches: 1 at calls [11]
+PASS call 11: switch only after a successful turn (previous stop_reason=toolUse)
+PASS call 11: switch has stay and switch estimates
+PASS call 11: effort set explicitly after the switch (medium)
+NOTE call 11: effort set to medium but Pi transmits no effort for this model (compat.supportsReasoningEffort=false); the provider uses its default
+PASS call 11: payload model nvidia/nemotron-3-ultra-550b-a55b reached the provider (nvidia/nvidia/nemotron-3-ultra-550b-a55b)
+PASS every routed decision (62) logs a stay/switch estimate
+     decisions kept by 'no switch after a failed turn': 18
+PASS every decision record logs the budget state (spent, ceiling, reached, gate)
+     budget gate did not fire
+ALL CHECKS PASS
+exit 0

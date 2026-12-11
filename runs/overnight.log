@@ -11,3 +11,10 @@
 [2026-12-11T20:10:09Z] B finished (run script exit 0)
 [2026-12-11T20:10:09Z] B check_pinned: 5 pass, 0 FAIL lines
 [2026-12-11T20:10:09Z] B summary: | B | all 5 | 0/5 | – | 0.0729 | – | 0.951 | 2.75 | 746 | 0 | 0 |
+[2026-12-11T20:10:10Z] committed 12ec49c: Held-out B: all five ids (-n 2) (key check: no)
+[2026-12-11T20:10:32Z] pushed 12ec49c
+[2026-12-11T20:10:32Z] Best plugin frozen check: no diff vs 7ad6e0c
+[2026-12-11T20:10:32Z] start Best on tuning-runs/tuning-ids-2.txt (-n 1, MAX_ATTEMPTS=2) → tuning-runs/best-pdoc-0.3.0/Best
+[2026-12-11T20:33:52Z] Best finished (run script exit 0)
+  pdoc-806 Best 0.3.0: plugin 0.3.0 policy 1.2.0 build_info=True; records with budget field 64/66; receipt budget_gate={'ceiling_usd': 0.1, 'fired': False, 'first_fired_at_call': None, 'step_downs': 0, 'calls_held_cheap': 0, 'overridden_by_floor': 0}; cost incl overhead 0.087373235; switches 1
+[2026-12-11T20:33:52Z] pdoc-806 Best rerun done (run_cfg 0); check_trace: exit 0

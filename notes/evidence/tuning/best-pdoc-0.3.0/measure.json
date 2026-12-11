@@ -1,0 +1,35 @@
+{
+  "trial": "mitmproxy__pdoc-806__5gocEzV",
+  "task": "swe-rebench/mitmproxy__pdoc-806",
+  "reward": 1.0,
+  "wall_s": 1389.185903,
+  "environment_setup_s": 5.506826,
+  "agent_setup_s": 119.233004,
+  "agent_execution_s": 1256.690734,
+  "verifier_s": 2.808596,
+  "llm_calls": 63,
+  "stop_reasons": {
+    "toolUse": 44,
+    "error": 18,
+    "stop": 1
+  },
+  "models": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 10,
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 53
+  },
+  "tokens_uncached_in": 129699,
+  "tokens_cache_read": 763968,
+  "tokens_cache_write": 0,
+  "tokens_out": 4701,
+  "tokens_reasoning": 1629,
+  "cache_hit_rate": 0.855,
+  "max_prompt_tokens": 54164,
+  "median_call_latency_s": 2.22,
+  "p90_call_latency_s": 6.6,
+  "harbor_totals": {
+    "n_input_tokens": 893667,
+    "n_cache_tokens": 763968,
+    "n_output_tokens": 4701,
+    "cost_usd": null
+  }
+}

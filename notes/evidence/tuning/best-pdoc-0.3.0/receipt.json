@@ -1,0 +1,84 @@
+{
+  "reason": "agent_settled",
+  "policy_version": "1.2.0",
+  "calls": 63,
+  "switches": 1,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 10,
+      "input": 13282,
+      "cacheRead": 27456,
+      "cacheWrite": 0,
+      "output": 735,
+      "usd": 0.0005428300000000001
+    },
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 53,
+      "input": 116417,
+      "cacheRead": 736512,
+      "cacheWrite": 0,
+      "output": 3966,
+      "usd": 0.08387502
+    }
+  },
+  "tokens": {
+    "uncached_input": 129699,
+    "cached_input": 763968,
+    "cache_write": 0,
+    "output": 4701
+  },
+  "cache_hit_rate": 0.8548687598400747,
+  "cost_usd_list_price": {
+    "uncached_input": 0.03525715,
+    "cached_input": 0.04432800000000002,
+    "output": 0.0048327,
+    "total": 0.08441784999999999
+  },
+  "routing_overhead": {
+    "calls": 0,
+    "input": 0,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "output": 0,
+    "usd": 0
+  },
+  "subtasks": {
+    "attempts": 2,
+    "by_model": {
+      "google/gemini-3.5-flash-lite": {
+        "attempts": 1,
+        "input": 6105,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "output": 35,
+        "usd": 0.001919
+      },
+      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+        "attempts": 1,
+        "input": 24993,
+        "cacheRead": 65472,
+        "cacheWrite": 0,
+        "output": 842,
+        "usd": 0.0010363850000000001
+      }
+    },
+    "usd": 0.002955385
+  },
+  "budget_gate": {
+    "ceiling_usd": 0.1,
+    "fired": false,
+    "first_fired_at_call": null,
+    "step_downs": 0,
+    "calls_held_cheap": 0,
+    "overridden_by_floor": 0
+  },
+  "total_cost_incl_overhead_usd": 0.087373235,
+  "estimated_cost_if_pinned_to_A_usd": 0.09038897999999997,
+  "estimate_note": "ESTIMATE: the same calls with the same token counts repriced at nvidia/nvidia/nemotron-3-ultra-550b-a55b list prices. It assumes this run's trajectory: a run pinned to A makes different calls and can carry a larger context (tuning task: estimate $0.082, measured A $0.135; CLAIMS.md). Not evidence of savings.",
+  "median_latency_s": 2.218,
+  "latency_target_s": 6,
+  "latency_target_met": true,
+  "cost_ceiling_usd": 0.1,
+  "rate_limited_responses_429": 18,
+  "price_note": "List prices from the policy file; we paid $0 on free tiers."
+}
