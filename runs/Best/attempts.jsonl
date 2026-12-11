@@ -1,0 +1,3 @@
+{"job":"Best-20261211T203356Z-r1-a1","round":1,"attempt":1,"n_concurrent":1,"tasks":["nesquena__hermes-webui-330_interface", "pyinfra-dev__pyinfra-1679_interface", "copier-org__copier-2646", "olofk__fusesoc-776_interface"],"harbor_exit":0,"ended":"2026-12-11T21:25:00Z"}
+{"job":"Best-20261211T203356Z-r2-a1","round":2,"attempt":1,"n_concurrent":1,"tasks":["sigma67__ytmusicapi-909_interface"],"harbor_exit":0,"ended":"2026-12-11T21:40:06Z"}
+{"job":"Best-20261211T203356Z-r3-a2","round":3,"attempt":2,"n_concurrent":1,"tasks":["pyinfra-dev__pyinfra-1679_interface"],"harbor_exit":0,"ended":"2026-12-11T21:51:58Z"}

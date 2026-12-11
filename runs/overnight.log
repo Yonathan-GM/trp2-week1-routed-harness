@@ -18,3 +18,8 @@
 [2026-12-11T20:33:52Z] Best finished (run script exit 0)
   pdoc-806 Best 0.3.0: plugin 0.3.0 policy 1.2.0 build_info=True; records with budget field 64/66; receipt budget_gate={'ceiling_usd': 0.1, 'fired': False, 'first_fired_at_call': None, 'step_downs': 0, 'calls_held_cheap': 0, 'overridden_by_floor': 0}; cost incl overhead 0.087373235; switches 1
 [2026-12-11T20:33:52Z] pdoc-806 Best rerun done (run_cfg 0); check_trace: exit 0
+[2026-12-11T20:33:52Z] committed 934cf50: Tuning evidence: the single pdoc-806 Best rerun with frozen plugin 0.3.0 / policy 1.2.0 (budget gate) (key check: no)
+[2026-12-11T20:33:56Z] pushed 934cf50
+[2026-12-11T20:33:56Z] start Best on runs/heldout-ids.txt (-n 1, MAX_ATTEMPTS=2) → runs/Best
+[2026-12-11T21:51:58Z] Best finished (run script exit 0)
+[2026-12-11T21:51:58Z] Best summary: | Best | all 5 | 1/5 | – | 0.3956 | 0.3956 (0.1208 / 0.2013 / 0.0454) | 0.923 | 2.60 | 865 | 16 | 74 |

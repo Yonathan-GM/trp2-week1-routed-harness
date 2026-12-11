@@ -1,0 +1,20 @@
+== runs/Best/Best-20261211T203356Z-r1-a1/copier-org__copier-2646__eiqtS4K/
+PASS every decision record logs the budget state (spent, ceiling, reached, gate)
+     budget gate did not fire
+ALL CHECKS PASS
+== runs/Best/Best-20261211T203356Z-r1-a1/nesquena__hermes-webui-330_inter__SvHFDb4/
+PASS every decision record logs the budget state (spent, ceiling, reached, gate)
+     budget gate did not fire
+ALL CHECKS PASS
+== runs/Best/Best-20261211T203356Z-r1-a1/olofk__fusesoc-776_interface__tLBnsvN/
+PASS every decision record logs the budget state (spent, ceiling, reached, gate)
+     budget gate did not fire
+ALL CHECKS PASS
+== runs/Best/Best-20261211T203356Z-r2-a1/sigma67__ytmusicapi-909_interfac__kKBAQVh/
+PASS call 103: no step-up after the ceiling
+PASS call 104: no step-up after the ceiling
+ALL CHECKS PASS
+== runs/Best/Best-20261211T203356Z-r3-a2/pyinfra-dev__pyinfra-1679_interf__5hoUdXE/
+PASS every decision record logs the budget state (spent, ceiling, reached, gate)
+     budget gate did not fire
+ALL CHECKS PASS

@@ -1,0 +1,76 @@
+{
+  "reason": "agent_settled",
+  "policy_version": "1.2.0",
+  "calls": 104,
+  "switches": 4,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 45,
+      "input": 124473,
+      "cacheRead": 1717056,
+      "cacheWrite": 0,
+      "output": 17726,
+      "usd": 0.013469704999999998
+    },
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 59,
+      "input": 90571,
+      "cacheRead": 903104,
+      "cacheWrite": 0,
+      "output": 8311,
+      "usd": 0.09133074
+    }
+  },
+  "tokens": {
+    "uncached_input": 215044,
+    "cached_input": 2620160,
+    "cache_write": 0,
+    "output": 26037
+  },
+  "cache_hit_rate": 0.9241521950448716,
+  "cost_usd_list_price": {
+    "uncached_input": 0.030283125000000004,
+    "cached_input": 0.06277152000000001,
+    "output": 0.0117458,
+    "total": 0.10480044500000002
+  },
+  "routing_overhead": {
+    "calls": 0,
+    "input": 0,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "output": 0,
+    "usd": 0
+  },
+  "subtasks": {
+    "attempts": 1,
+    "by_model": {
+      "google/gemini-3.5-flash-lite": {
+        "attempts": 1,
+        "input": 26047,
+        "cacheRead": 14063,
+        "cacheWrite": 0,
+        "output": 415,
+        "usd": 0.009273489999999999
+      }
+    },
+    "usd": 0.009273489999999999
+  },
+  "budget_gate": {
+    "ceiling_usd": 0.1,
+    "fired": true,
+    "first_fired_at_call": 73,
+    "step_downs": 1,
+    "calls_held_cheap": 31,
+    "overridden_by_floor": 0
+  },
+  "total_cost_incl_overhead_usd": 0.11407393500000002,
+  "estimated_cost_if_pinned_to_A_usd": 0.2529672,
+  "estimate_note": "ESTIMATE: the same calls with the same token counts repriced at nvidia/nvidia/nemotron-3-ultra-550b-a55b list prices. It assumes this run's trajectory: a run pinned to A makes different calls and can carry a larger context (tuning task: estimate $0.082, measured A $0.135; CLAIMS.md). Not evidence of savings.",
+  "median_latency_s": 3.4485,
+  "latency_target_s": 6,
+  "latency_target_met": true,
+  "cost_ceiling_usd": 0.1,
+  "rate_limited_responses_429": 23,
+  "price_note": "List prices from the policy file; we paid $0 on free tiers."
+}

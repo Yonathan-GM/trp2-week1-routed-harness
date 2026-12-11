@@ -1,0 +1,7 @@
+{"t":"2026-12-11T20:36:57.832Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":13}
+{"t":"2026-12-11T20:37:34.157Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":23}
+{"t":"2026-12-11T20:37:36.419Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":24}
+{"t":"2026-12-11T20:37:58.031Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":26}
+{"t":"2026-12-11T20:38:00.539Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":27}
+{"t":"2026-12-11T20:38:05.185Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":28}
+{"t":"2026-12-11T20:38:30.426Z","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","source":"agent","status":429,"retry_after":null,"call":30}

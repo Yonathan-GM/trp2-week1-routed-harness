@@ -1,0 +1,716 @@
+{
+  "root": "runs",
+  "ids": [
+    "nesquena__hermes-webui-330_interface",
+    "pyinfra-dev__pyinfra-1679_interface",
+    "copier-org__copier-2646",
+    "olofk__fusesoc-776_interface",
+    "sigma67__ytmusicapi-909_interface"
+  ],
+  "unsolvable": [
+    "sigma67__ytmusicapi-909_interface"
+  ],
+  "configs": [
+    "Best"
+  ],
+  "per_task": [
+    {
+      "config": "Best",
+      "task": "nesquena__hermes-webui-330_interface",
+      "how": "counted",
+      "n_attempts": 1,
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "nesquena__hermes-webui-330_inter__SvHFDb4",
+      "started_at": "2026-12-11T21:11:52.285589Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 786.87991,
+      "agent_execution_s": 614.133597,
+      "llm_calls": 63,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 27,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 36
+      },
+      "tokens_uncached_in": 175111,
+      "tokens_cache_read": 2101280,
+      "tokens_cache_write": 0,
+      "tokens_out": 20921,
+      "cache_hit_rate": 0.923,
+      "median_call_latency_s": 2.75,
+      "turns": 63,
+      "working_turns": 47,
+      "turns_429": 16,
+      "stopped_by": null,
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.030002,
+        "cached_in_usd": 0.058007,
+        "output_usd": 0.008178
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.096187,
+      "switches": 2,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 2,
+        "overhead_usd": 0.0034427,
+        "subtask_attempts": 1,
+        "est_if_pinned_to_A_usd": 0.20371530000000002,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.09963
+    },
+    {
+      "config": "Best",
+      "task": "pyinfra-dev__pyinfra-1679_interface",
+      "how": "counted",
+      "n_attempts": 2,
+      "job": "Best-20261211T203356Z-r3-a2",
+      "trial": "pyinfra-dev__pyinfra-1679_interf__5hoUdXE",
+      "started_at": "2026-12-11T21:42:16.083527Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 580.664105,
+      "agent_execution_s": 421.385758,
+      "llm_calls": 68,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 35,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 33
+      },
+      "tokens_uncached_in": 131891,
+      "tokens_cache_read": 1343392,
+      "tokens_cache_write": 0,
+      "tokens_out": 21222,
+      "cache_hit_rate": 0.911,
+      "median_call_latency_s": 2.14,
+      "turns": 68,
+      "working_turns": 51,
+      "turns_429": 17,
+      "stopped_by": null,
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.01959,
+        "cached_in_usd": 0.022872,
+        "output_usd": 0.004107
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.046569,
+      "switches": 2,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 2,
+        "overhead_usd": 0.00940545,
+        "subtask_attempts": 1,
+        "est_if_pinned_to_A_usd": 0.14563722,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.055974
+    },
+    {
+      "config": "Best",
+      "task": "copier-org__copier-2646",
+      "how": "counted",
+      "n_attempts": 1,
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "copier-org__copier-2646__eiqtS4K",
+      "started_at": "2026-12-11T20:34:05.732369Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 1031.136706,
+      "agent_execution_s": 848.357191,
+      "llm_calls": 88,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 66,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 22
+      },
+      "tokens_uncached_in": 178322,
+      "tokens_cache_read": 2920672,
+      "tokens_cache_write": 0,
+      "tokens_out": 31659,
+      "cache_hit_rate": 0.942,
+      "median_call_latency_s": 2.65,
+      "turns": 88,
+      "working_turns": 80,
+      "turns_429": 7,
+      "stopped_by": "max_working_turns",
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.022237,
+        "cached_in_usd": 0.036545,
+        "output_usd": 0.013505
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.072287,
+      "switches": 4,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 4,
+        "overhead_usd": 0,
+        "subtask_attempts": 0,
+        "est_if_pinned_to_A_usd": 0.26672771999999995,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      }
+    },
+    {
+      "config": "Best",
+      "task": "olofk__fusesoc-776_interface",
+      "how": "counted",
+      "n_attempts": 1,
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "olofk__fusesoc-776_interface__tLBnsvN",
+      "started_at": "2026-12-11T20:51:16.906083Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 1.0,
+      "wall_s": 864.926586,
+      "agent_execution_s": 743.709358,
+      "llm_calls": 50,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 22,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 28
+      },
+      "tokens_uncached_in": 108161,
+      "tokens_cache_read": 700192,
+      "tokens_cache_write": 0,
+      "tokens_out": 12015,
+      "cache_hit_rate": 0.866,
+      "median_call_latency_s": 2.07,
+      "turns": 50,
+      "working_turns": 39,
+      "turns_429": 11,
+      "stopped_by": null,
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.018653,
+        "cached_in_usd": 0.021103,
+        "output_usd": 0.007902
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.047658,
+      "switches": 4,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 4,
+        "overhead_usd": 0.005939105,
+        "subtask_attempts": 2,
+        "est_if_pinned_to_A_usd": 0.08887782,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.053597
+    },
+    {
+      "config": "Best",
+      "task": "sigma67__ytmusicapi-909_interface",
+      "how": "counted",
+      "n_attempts": 1,
+      "job": "Best-20261211T203356Z-r2-a1",
+      "trial": "sigma67__ytmusicapi-909_interfac__kKBAQVh",
+      "started_at": "2026-12-11T21:25:08.562484Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 896.66703,
+      "agent_execution_s": 758.520021,
+      "llm_calls": 104,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 45,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 59
+      },
+      "tokens_uncached_in": 215044,
+      "tokens_cache_read": 2620160,
+      "tokens_cache_write": 0,
+      "tokens_out": 26037,
+      "cache_hit_rate": 0.924,
+      "median_call_latency_s": 3.45,
+      "turns": 104,
+      "working_turns": 80,
+      "turns_429": 23,
+      "stopped_by": "max_working_turns",
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.030283,
+        "cached_in_usd": 0.062772,
+        "output_usd": 0.011746
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.1048,
+      "switches": 4,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 4,
+        "overhead_usd": 0.009273489999999999,
+        "subtask_attempts": 1,
+        "est_if_pinned_to_A_usd": 0.2529672,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": true,
+          "first_fired_at_call": 73,
+          "step_downs": 1,
+          "calls_held_cheap": 31,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.114073
+    }
+  ],
+  "summary": {
+    "Best": {
+      "all_ids": {
+        "tasks_counted": 5,
+        "passed": 1,
+        "cost_usd": 0.395563,
+        "overhead_usd": 0.028061,
+        "cost_per_passed_usd": 0.395563,
+        "cost_per_passed_split_usd": {
+          "uncached_in_usd": 0.120765,
+          "cached_in_usd": 0.201299,
+          "output_usd": 0.045438
+        },
+        "cache_hit_rate": 0.923,
+        "median_call_latency_s": 2.6,
+        "median_wall_s": 864.9,
+        "total_wall_s": 4160.3,
+        "switches": 16,
+        "llm_calls": 373,
+        "turns_429": 74,
+        "working_turns": 297
+      },
+      "solvable_ids": {
+        "tasks_counted": 4,
+        "passed": 1,
+        "cost_usd": 0.281488,
+        "overhead_usd": 0.018787,
+        "cost_per_passed_usd": 0.281488,
+        "cost_per_passed_split_usd": {
+          "uncached_in_usd": 0.090482,
+          "cached_in_usd": 0.138527,
+          "output_usd": 0.033692
+        },
+        "cache_hit_rate": 0.923,
+        "median_call_latency_s": 2.48,
+        "median_wall_s": 825.9,
+        "total_wall_s": 3263.6,
+        "switches": 12,
+        "llm_calls": 269,
+        "turns_429": 51,
+        "working_turns": 217
+      },
+      "not_counted": {},
+      "missing": []
+    }
+  },
+  "appendix_all_attempts": [
+    {
+      "config": "Best",
+      "task": "copier-org__copier-2646",
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "copier-org__copier-2646__eiqtS4K",
+      "started_at": "2026-12-11T20:34:05.732369Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 1031.136706,
+      "agent_execution_s": 848.357191,
+      "llm_calls": 88,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 66,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 22
+      },
+      "tokens_uncached_in": 178322,
+      "tokens_cache_read": 2920672,
+      "tokens_cache_write": 0,
+      "tokens_out": 31659,
+      "cache_hit_rate": 0.942,
+      "median_call_latency_s": 2.65,
+      "turns": 88,
+      "working_turns": 80,
+      "turns_429": 7,
+      "stopped_by": "max_working_turns",
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.022237,
+        "cached_in_usd": 0.036545,
+        "output_usd": 0.013505
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.072287,
+      "switches": 4,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 4,
+        "overhead_usd": 0,
+        "subtask_attempts": 0,
+        "est_if_pinned_to_A_usd": 0.26672771999999995,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      }
+    },
+    {
+      "config": "Best",
+      "task": "olofk__fusesoc-776_interface",
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "olofk__fusesoc-776_interface__tLBnsvN",
+      "started_at": "2026-12-11T20:51:16.906083Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 1.0,
+      "wall_s": 864.926586,
+      "agent_execution_s": 743.709358,
+      "llm_calls": 50,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 22,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 28
+      },
+      "tokens_uncached_in": 108161,
+      "tokens_cache_read": 700192,
+      "tokens_cache_write": 0,
+      "tokens_out": 12015,
+      "cache_hit_rate": 0.866,
+      "median_call_latency_s": 2.07,
+      "turns": 50,
+      "working_turns": 39,
+      "turns_429": 11,
+      "stopped_by": null,
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.018653,
+        "cached_in_usd": 0.021103,
+        "output_usd": 0.007902
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.047658,
+      "switches": 4,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 4,
+        "overhead_usd": 0.005939105,
+        "subtask_attempts": 2,
+        "est_if_pinned_to_A_usd": 0.08887782,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.053597
+    },
+    {
+      "config": "Best",
+      "task": "pyinfra-dev__pyinfra-1679_interface",
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "pyinfra-dev__pyinfra-1679_interf__2TNh3Ep",
+      "started_at": "2026-12-11T21:05:41.854645Z",
+      "status": "infra_failed",
+      "status_reason": "infra_failed_before_first_model_call:AgentSetupTimeoutError",
+      "exception": "AgentSetupTimeoutError",
+      "reward": null,
+      "wall_s": 370.410753,
+      "agent_execution_s": null,
+      "llm_calls": 0,
+      "models": {},
+      "tokens_uncached_in": 0,
+      "tokens_cache_read": 0,
+      "tokens_cache_write": 0,
+      "tokens_out": 0,
+      "cache_hit_rate": null,
+      "median_call_latency_s": null,
+      "turns": 0,
+      "working_turns": 0,
+      "turns_429": 0,
+      "stopped_by": null,
+      "turn_source": "session",
+      "cost_split_usd": {},
+      "unpriced_calls": {},
+      "cost_usd": 0,
+      "switches": 0,
+      "plugin": null
+    },
+    {
+      "config": "Best",
+      "task": "nesquena__hermes-webui-330_interface",
+      "job": "Best-20261211T203356Z-r1-a1",
+      "trial": "nesquena__hermes-webui-330_inter__SvHFDb4",
+      "started_at": "2026-12-11T21:11:52.285589Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 786.87991,
+      "agent_execution_s": 614.133597,
+      "llm_calls": 63,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 27,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 36
+      },
+      "tokens_uncached_in": 175111,
+      "tokens_cache_read": 2101280,
+      "tokens_cache_write": 0,
+      "tokens_out": 20921,
+      "cache_hit_rate": 0.923,
+      "median_call_latency_s": 2.75,
+      "turns": 63,
+      "working_turns": 47,
+      "turns_429": 16,
+      "stopped_by": null,
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.030002,
+        "cached_in_usd": 0.058007,
+        "output_usd": 0.008178
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.096187,
+      "switches": 2,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 2,
+        "overhead_usd": 0.0034427,
+        "subtask_attempts": 1,
+        "est_if_pinned_to_A_usd": 0.20371530000000002,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.09963
+    },
+    {
+      "config": "Best",
+      "task": "sigma67__ytmusicapi-909_interface",
+      "job": "Best-20261211T203356Z-r2-a1",
+      "trial": "sigma67__ytmusicapi-909_interfac__kKBAQVh",
+      "started_at": "2026-12-11T21:25:08.562484Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 896.66703,
+      "agent_execution_s": 758.520021,
+      "llm_calls": 104,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 45,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 59
+      },
+      "tokens_uncached_in": 215044,
+      "tokens_cache_read": 2620160,
+      "tokens_cache_write": 0,
+      "tokens_out": 26037,
+      "cache_hit_rate": 0.924,
+      "median_call_latency_s": 3.45,
+      "turns": 104,
+      "working_turns": 80,
+      "turns_429": 23,
+      "stopped_by": "max_working_turns",
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.030283,
+        "cached_in_usd": 0.062772,
+        "output_usd": 0.011746
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.1048,
+      "switches": 4,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 4,
+        "overhead_usd": 0.009273489999999999,
+        "subtask_attempts": 1,
+        "est_if_pinned_to_A_usd": 0.2529672,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": true,
+          "first_fired_at_call": 73,
+          "step_downs": 1,
+          "calls_held_cheap": 31,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.114073
+    },
+    {
+      "config": "Best",
+      "task": "pyinfra-dev__pyinfra-1679_interface",
+      "job": "Best-20261211T203356Z-r3-a2",
+      "trial": "pyinfra-dev__pyinfra-1679_interf__5hoUdXE",
+      "started_at": "2026-12-11T21:42:16.083527Z",
+      "status": "completed",
+      "status_reason": null,
+      "exception": null,
+      "reward": 0.0,
+      "wall_s": 580.664105,
+      "agent_execution_s": 421.385758,
+      "llm_calls": 68,
+      "models": {
+        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": 35,
+        "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 33
+      },
+      "tokens_uncached_in": 131891,
+      "tokens_cache_read": 1343392,
+      "tokens_cache_write": 0,
+      "tokens_out": 21222,
+      "cache_hit_rate": 0.911,
+      "median_call_latency_s": 2.14,
+      "turns": 68,
+      "working_turns": 51,
+      "turns_429": 17,
+      "stopped_by": null,
+      "turn_source": "turn-counter.json",
+      "cost_split_usd": {
+        "uncached_in_usd": 0.01959,
+        "cached_in_usd": 0.022872,
+        "output_usd": 0.004107
+      },
+      "unpriced_calls": {},
+      "cost_usd": 0.046569,
+      "switches": 2,
+      "plugin": {
+        "loaded": true,
+        "plugin_version": "0.3.0",
+        "policy_version": "1.2.0",
+        "engine": "rules",
+        "test_switches": {
+          "ROUTER_FORCE_STEP_UP_AT": null,
+          "ROUTER_FORCE_STEP_DOWN_AT": null
+        },
+        "git_commit": "dce4b21a2c1213456781dd737473fee54e57b7d8",
+        "switches": 2,
+        "overhead_usd": 0.00940545,
+        "subtask_attempts": 1,
+        "est_if_pinned_to_A_usd": 0.14563722,
+        "budget_gate": {
+          "ceiling_usd": 0.1,
+          "fired": false,
+          "first_fired_at_call": null,
+          "step_downs": 0,
+          "calls_held_cheap": 0,
+          "overridden_by_floor": 0
+        }
+      },
+      "cost_usd_incl_overhead": 0.055974
+    }
+  ],
+  "problems": []
+}
