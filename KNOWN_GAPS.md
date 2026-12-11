@@ -104,6 +104,14 @@ Harbor installs Node and Pi with npm inside every task container (`agent_setup` 
   (`runs/A-retry3/`) are evidence only and are not counted. That includes a fusesoc pass whose
   session then ended on a 429.
   - Rate-limited trials so far (held-out): _to fill_.
+- **Install / network failures before the first model call** (rule 2026-12-11, A, B and Best alike):
+  such a trial is labelled `infra_failed`, rerun once at the end of that config's batch, and never
+  counted as pass or fail. Both attempts are listed in the RESULTS appendix. First case: held-out A
+  copier-2646 and fusesoc-776, 2026-12-11 ~16:05 UTC: github.com became unreachable from the run host
+  and nvm's `git clone` failed during Pi's install (`NonZeroAgentExitCodeError`, no model call;
+  `runs/A-infra-github/`). Fix for A, B and Best alike: Harbor's install runs with `METHOD=script`, so
+  nvm's installer downloads nvm with curl from raw.githubusercontent.com (`harbor_ext/pi_in_repo.py`).
+  Node 22 and Pi 1.8.0 are unchanged. A restarted from scratch.
 - **Effect a 429 can have without ending the trial:** if Pi's retry succeeds, the trial counts as
   normal, but its wall-clock time and latency include the back-off.
 - **429s used up Harbor's turn cap → the cap now counts working turns** (2026-12-11, FAILURES F-h1):

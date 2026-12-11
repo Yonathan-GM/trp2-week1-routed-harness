@@ -29,6 +29,8 @@
 #     to MAX_ATTEMPTS attempts per task. A task still rate-limited after that stays "rate_limited";
 #     RESULTS.md and KNOWN_GAPS.md count such tasks separately.
 #   - Every attempt is kept (separate job dirs) and listed in attempts.jsonl.
+#   - Trials that fail before their first model call (install/network) are "infra_failed" and are
+#     rerun the same way (scan_429.py prints them too).
 # Keys come from the environment only (NVIDIA_API_KEY; GEMINI_API_KEY for Best) and are never printed.
 set -euo pipefail
 
@@ -84,7 +86,7 @@ run_job() {
   local n_trials; n_trials=$(ls -d "$OUT/$job"/*/ 2>/dev/null | wc -l)
   [ "$n_trials" -eq "$#" ] || echo "WARNING: $# task(s) requested, $n_trials trial(s) found" >&2
   mapfile -t killed < <(python3 -I "$REPO/scripts/scan_429.py" "$OUT/$job" "$OUT/429.jsonl" "$OUT/trial_status.jsonl")
-  echo "[$(date -u +%T)] round $round done (harbor exit $rc); 429 events so far: $(wc -l < "$OUT/429.jsonl" 2>/dev/null || echo 0); rate_limited: ${#killed[@]} ${killed[*]}"
+  echo "[$(date -u +%T)] round $round done (harbor exit $rc); 429 events so far: $(wc -l < "$OUT/429.jsonl" 2>/dev/null || echo 0); to rerun (rate_limited or infra_failed, see trial_status.jsonl): ${#killed[@]} ${killed[*]}"
   if [ ${#killed[@]} -gt 0 ] && [ "$n_now" -gt 1 ]; then
     n_now=1; echo "[$(date -u +%T)] rate-limited trial seen: -n 1 for the rest of this batch"
   fi
@@ -103,7 +105,7 @@ for attempt in $(seq 2 "$MAX_ATTEMPTS"); do
   sleep "$backoff"; backoff=$((backoff * 2))
   run_job "$attempt" "${deferred[@]}"; deferred=("${killed[@]}")
 done
-[ ${#deferred[@]} -eq 0 ] || echo "STILL rate_limited after $MAX_ATTEMPTS attempts (count separately in RESULTS): ${deferred[*]}" >&2
+[ ${#deferred[@]} -eq 0 ] || echo "STILL rate_limited or infra_failed after $MAX_ATTEMPTS attempts (count separately in RESULTS; an install failing twice must be reported): ${deferred[*]}" >&2
 
 # Key-leak check over everything this config wrote (prints nothing secret).
 for v in NVIDIA_API_KEY GEMINI_API_KEY; do

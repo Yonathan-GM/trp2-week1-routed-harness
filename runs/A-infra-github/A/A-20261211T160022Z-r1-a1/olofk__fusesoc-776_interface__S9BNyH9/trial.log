@@ -1,0 +1,19 @@
+Skipping image OS validation for hb__d57f697c3429cbf93904b920530cb4df: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command failed
+Trial olofk__fusesoc-776_interface__S9BNyH9 failed: Command failed (exit 1): set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+stdout:   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    ... [351 chars truncated] ... 0:00:56  0:00:04  0:00:52   294  8 16631    8  1381    0     0    242      0  0:01:08  0:00:05  0:01:03   253 83 16631   83 13873    0     0   2137      0  0:00:07  0:00:06  0:00:01  2646 91 16631   91 15263    0     0   2074      0  0:00:08  0:00:07  0:00:01  2988100 16631  100 16631    0     0   2260      0  0:00:07  0:00:07 --:--:--  4160
+=> Downloading nvm from git to '/root/.nvm'
+=> Cloning into '/root/.nvm'...
+error: RPC failed; curl 92 HTTP/2 stream 5 was not closed cleanly: CANCEL (err 8)
+error: 8221 bytes of body are still expected
+fetch-pack: unexpected disconnect while reading sideband packet
+fatal: early EOF
+fatal: fetch-pack: invalid index-pack output
+Failed to clone nvm repo. Please report this!
+Error: NVM failed to load
+
+stderr: None
+Collecting main service artifacts

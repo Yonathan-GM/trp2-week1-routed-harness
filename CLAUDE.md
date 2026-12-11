@@ -20,6 +20,12 @@
   rerun it ONCE; report the first attempt that ends normally; if the rerun also ends by 429 →
   `rate_limited` (shown separately, not pass/fail). Every attempt goes in the RESULTS appendix.
   `MAX_ATTEMPTS=2` makes run_config.sh do exactly one rerun.
+- `infra_failed`: any trial that fails before its first model call (install/network error) is rerun
+  once at the end of that config's batch, both attempts in the appendix, never pass/fail. If an install
+  fails twice, tell the user. github.com went down 2026-12-11 ~16:00 UTC (runs/A-infra-github/): PiInRepo
+  now installs with nvm METHOD=script (curl from raw.githubusercontent.com), A, B, Best alike.
+- GitHub down → commit locally; check github.com every ~30 min and push when back. If still down at
+  Sat 2026-12-12 18:00 UTC (21:00 EAT), tell the user immediately (plan another way to submit).
 - RESULTS shows working turns and 429 turns per trial (`trial_status.jsonl`: `turns`, `turns_429`,
   `working_turns`, `turn_counter`).
 - Order: A (all 5, from scratch), then B, then Best; one config at a time. A and Best `-n 1`, B `-n 2`

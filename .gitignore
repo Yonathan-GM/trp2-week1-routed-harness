@@ -24,3 +24,6 @@ tools/
 jobs/
 tuning-runs/
 *.console.log
+# never commit installs that land inside run output
+runs/**/agent/setup/
+runs/**/node_modules/

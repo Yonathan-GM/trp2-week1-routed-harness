@@ -30,6 +30,12 @@ stopReason error/aborted) against --ak max_turns, plus hard safety caps (HARD_TO
 kind, HARD_AGENT_SECONDS of agent time). Harbor still writes it to the same path and passes the same
 --extension flag. Counters per trial: <trial>/agent/turn-counter.json. Identical for A, B and Best.
 
+nvm install without git (2026-12-11 16:00 UTC): github.com became unreachable from the run host
+(git clone of nvm failed mid-transfer: A copier-2646 and fusesoc-776 infra_failed) while
+raw.githubusercontent.com, nodejs.org and the npm registry still worked. Harbor's install snippet runs
+nvm's install.sh; with METHOD=script that script downloads nvm with curl from raw.githubusercontent.com
+instead of `git clone`. PiInRepo passes METHOD=script to the install commands only. Same Node, same Pi.
+
 Nothing else changes: model, auth, logs and trajectory are Harbor's Pi adapter as is.
 """
 
@@ -94,9 +100,13 @@ class RepoDirError(RuntimeError):
     pass
 
 
+INSTALL_ENV = {"METHOD": "script"}  # nvm install.sh: download with curl, not git clone
+
+
 class PiInRepo(Pi):
     _repo_dir: str | None = None
     _run_cwd: str | None = None
+    _installing: bool = False
 
     @staticmethod
     def _build_max_turns_extension(max_turns: int) -> str:  # type: ignore[override]
@@ -127,7 +137,11 @@ class PiInRepo(Pi):
         (self.logs_dir / "pi-settings.json").write_text(json.dumps(info, indent=2) + "\n")
 
     async def install(self, environment: BaseEnvironment) -> None:
-        await super().install(environment)
+        self._installing = True
+        try:
+            await super().install(environment)
+        finally:
+            self._installing = False
         await self._write_retry_settings(environment)
         self._repo_dir = await self._resolve_repo_dir(environment)
 
@@ -143,4 +157,6 @@ class PiInRepo(Pi):
     async def exec_as_agent(self, environment, command, env=None, cwd=None, timeout_sec=None):  # type: ignore[override]
         if cwd is None and self._run_cwd is not None:
             cwd = self._run_cwd
+        if self._installing:
+            env = {**INSTALL_ENV, **(env or {})}
         return await super().exec_as_agent(environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec)

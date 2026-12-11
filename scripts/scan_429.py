@@ -13,6 +13,9 @@ Usage: python3 -I scripts/scan_429.py <job-dir> <log.jsonl> [status.jsonl]
   same day: the cap now counts working turns only, harbor_ext/turn_cap.ts, FAILURES F-h1.)
   These are infrastructure failures, not model failures: the run script re-runs them later at -n 1.
   Tasks that met 429s but recovered are logged, not re-run.
+  Also printed (re-run once the same way): "infra_failed" trials, which failed before their first
+  model call (no assistant message and a Harbor exception: install / network error). Rule 2026-12-11,
+  A, B and Best alike; never counted as pass or fail.
   If status.jsonl is given, appends one line per trial: {job, trial, task, status, reward, n_429},
   status "rate_limited" or "completed", plus turns / turns_429 / working_turns (from the session) /
   rate_limited_reason, and turn_counter (<trial>/agent/turn-counter.json from turn_cap.ts, if any). scripts/collect_results.py reads it.
@@ -91,7 +94,10 @@ def scan(job, log_path, status_path=None):
                 log.write(json.dumps({**base, "source": "harbor.exception_info", "message": exc[:300]}) + "\n")
                 dead = True
                 reason = reason or "harbor_exception_429"
-            if dead:
+            infra = (not dead) and turns == 0 and bool(r.get("exception_info"))
+            if infra:
+                reason = "infra_failed_before_first_model_call:" + str((r.get("exception_info") or {}).get("exception_type"))
+            if dead or infra:
                 killed.append(task)
             if status_path:
                 log.flush()
@@ -99,7 +105,7 @@ def scan(job, log_path, status_path=None):
                            and json.loads(l).get("job") == base["job"])
                 reward = ((r.get("verifier_result") or {}).get("rewards") or {}).get("reward")
                 with open(status_path, "a") as st:
-                    st.write(json.dumps({**base, "status": "rate_limited" if dead else "completed",
+                    st.write(json.dumps({**base, "status": "rate_limited" if dead else "infra_failed" if infra else "completed",
                                          "reward": reward, "n_429": n429, "turns": turns,
                                          "turns_429": turns_429, "working_turns": working,
                                          "rate_limited_reason": reason, "turn_counter": turn_counter}) + "\n")
