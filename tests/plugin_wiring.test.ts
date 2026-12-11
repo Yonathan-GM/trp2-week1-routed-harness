@@ -20,6 +20,7 @@ function fakePi() {
 		async setModel(m: any) { state.model = { provider: m.provider, id: m.id }; state.log.push(`setModel ${m.id}`); return true; },
 		setThinkingLevel(l: string) { state.thinking = l; state.log.push(`setThinkingLevel ${l}`); },
 		getThinkingLevel() { return state.thinking; },
+		registerTool(t: any) { (globalThis as any).__routedTools = { ...((globalThis as any).__routedTools ?? {}), [t.name]: t }; },
 		registerCommand(name: string, opts: any) { state.commands[name] = opts; },
 	};
 	const ctx = () => ({ model: state.model, modelRegistry: { find: (provider: string, id: string) => ({ provider, id }) }, ui: { notify() {} } });

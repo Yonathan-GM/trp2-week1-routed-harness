@@ -22,15 +22,17 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Engine, EngineAnswer } from "./engine.ts";
 import { rulesEngine } from "./engines/rules.ts";
+import { createLlmJudge, type JudgeCallResult, type RecentTurn } from "./engines/llm-judge.ts";
 import { floorForPath } from "./floors.ts";
 import { loadPolicy, modelKey, tierForModel, tierOf, type ModelRef, type Policy } from "./policy.ts";
 import { buildReceipt, explainDecisions, priceUsage, receiptMarkdown, type CallRecord } from "./receipt.ts";
 import { route, estimateFor, type Decision } from "./router.ts";
 import { initialFeatures, markCacheCold, markSwitched, recordCall, updateFeatures, type Features, type TurnInfo } from "./signals.ts";
 import { TraceWriter } from "./trace.ts";
+import { runSubtask, SUBTASK_DESCRIPTION, SUBTASK_PARAMETERS, type SubtaskSpec } from "./subtask.ts";
 
-export const PLUGIN_VERSION = "0.1.0";
-const ENGINES: Record<string, Engine> = { rules: rulesEngine };
+export const PLUGIN_VERSION = "0.2.0";
+const ENGINE_NAMES = ["rules", "llm-judge"];
 
 function here(): string {
 	try { return dirname(fileURLToPath(import.meta.url)); } catch { return process.cwd(); }
@@ -61,8 +63,37 @@ export default function routedPi(pi: ExtensionAPI) {
 	const out = new TraceWriter(process.env.ROUTER_OUT || join(process.cwd(), ".routed-pi"));
 	const tests = { ROUTER_FORCE_STEP_UP_AT: testSwitch("ROUTER_FORCE_STEP_UP_AT"), ROUTER_FORCE_STEP_DOWN_AT: testSwitch("ROUTER_FORCE_STEP_DOWN_AT") };
 	let mode: "on" | "off" = process.env.ROUTER_MODE === "off" || !policy.enabled ? "off" : "on";
-	const engine = ENGINES[policy.engine];
-	if (!engine) throw new Error(`routed-pi: unknown engine "${policy.engine}" (have: ${Object.keys(ENGINES).join(", ")})`);
+	// Engine: the policy's, unless ROUTER_ENGINE overrides it (tuning comparisons; logged in plugin_loaded).
+	const engineName = process.env.ROUTER_ENGINE || policy.engine;
+	if (!ENGINE_NAMES.includes(engineName)) throw new Error(`routed-pi: unknown engine "${engineName}" (have: ${ENGINE_NAMES.join(", ")})`);
+	let turnCtx: any = null; // ctx of the turn_end being decided (the judge calls the model through it)
+	let judging = false; // true while the judge's own model call runs: its provider events are not agent calls
+	const recentTurns: RecentTurn[] = [];
+	const overhead: { turn: number; model: string; usage: CallRecord["usage"]; latency_ms: number; stop_reason: string; error: string | null }[] = [];
+	const subtaskCalls: { model: string; usage: CallRecord["usage"]; latency_ms: number }[] = [];
+	const engine: Engine = engineName === "rules" ? rulesEngine : createLlmJudge({
+		recent: () => recentTurns,
+		async complete(system, user, signal): Promise<JudgeCallResult> {
+			const ref = policy.judge.model;
+			const model = turnCtx?.modelRegistry?.find(ref.provider, ref.id);
+			if (!model) throw new Error(`judge model ${modelKey(ref)} not in Pi's registry`);
+			const t0 = Date.now();
+			judging = true;
+			try {
+				const m: any = await turnCtx.modelRegistry.complete(model,
+					{ systemPrompt: system, messages: [{ role: "user", content: [{ type: "text", text: user }], timestamp: t0 }] },
+					{ signal, maxTokens: policy.judge.max_output_tokens, cacheRetention: "none" });
+				const u = m?.usage ?? {};
+				return {
+					text: textOf(m?.content), stopReason: String(m?.stopReason ?? "?"), error: m?.errorMessage ?? null,
+					usage: { input: u.input ?? 0, cacheRead: u.cacheRead ?? 0, cacheWrite: u.cacheWrite ?? 0, output: u.output ?? 0 },
+					latency_ms: Date.now() - t0, model: modelKey(ref),
+				};
+			} finally {
+				judging = false;
+			}
+		},
+	});
 
 	let f: Features = initialFeatures(policy.start_tier);
 	let pending: (Partial<CallRecord> & { decided_at_turn: number; requests: unknown[] }) | null = null;
@@ -92,7 +123,7 @@ export default function routedPi(pi: ExtensionAPI) {
 		if (pending && pending.requests.length === 0) {
 			out.append("decisions.jsonl", { event: "decision_unused", ...pending, note: "decision made after the last call; no call followed" });
 		}
-		const r = buildReceipt(policy, calls, n429);
+		const r = buildReceipt(policy, calls, n429, overhead, subtaskCalls);
 		out.write("receipt.json", JSON.stringify({ reason, ...r }, null, 2) + "\n");
 		out.write("receipt.md", receiptMarkdown(r));
 	}
@@ -102,7 +133,7 @@ export default function routedPi(pi: ExtensionAPI) {
 		out.append("decisions.jsonl", {
 			event: "plugin_loaded", plugin: "routed-pi", plugin_version: PLUGIN_VERSION,
 			policy_version: policy.version, policy_sha256: policy.sha256, policy_path: policyPath,
-			engine: engine.name, mode, test_switches: tests, model_at_start: nameOf(cur),
+			engine: engine.name, engine_source: process.env.ROUTER_ENGINE ? "env ROUTER_ENGINE" : "policy", mode, test_switches: tests, model_at_start: nameOf(cur),
 			thinking_at_start: String(pi.getThinkingLevel()), pid: process.pid,
 		});
 		if (mode === "off") {
@@ -120,6 +151,7 @@ export default function routedPi(pi: ExtensionAPI) {
 
 	// Effort actually sent, and the model in the payload (design decision 2).
 	pi.on("before_provider_request", (event: any) => {
+		if (judging) return undefined; // the judge's own call, not an agent call
 		const p = event.payload ?? {};
 		const req = {
 			payload_model: p.model ?? null,
@@ -135,13 +167,13 @@ export default function routedPi(pi: ExtensionAPI) {
 		if (event.status === 429) {
 			n429 += 1;
 			const h = event.headers ?? {};
-			out.append("429.jsonl", { model: nameOf(ctx.model), status: 429, retry_after: h["retry-after"] ?? null, call: callN + 1 });
+			out.append("429.jsonl", { model: judging ? modelKey(policy.judge.model) : nameOf(ctx.model), source: judging ? "judge" : "agent", status: 429, retry_after: h["retry-after"] ?? null, call: callN + 1 });
 		}
 	});
 
 	pi.on("message_end", (event: any, ctx: any) => {
 		const m = event.message;
-		if (m?.role !== "assistant") return;
+		if (m?.role !== "assistant" || judging) return;
 		callN += 1;
 		const u = m.usage ?? {};
 		const usage = { input: u.input ?? 0, cacheRead: u.cacheRead ?? 0, cacheWrite: u.cacheWrite ?? 0, output: u.output ?? 0 };
@@ -202,6 +234,12 @@ export default function routedPi(pi: ExtensionAPI) {
 		const toolResults = (event.toolResults ?? []).map((r: any) => ({ toolCallId: r.toolCallId, toolName: r.toolName, isError: !!r.isError, text: textOf(r.content) }));
 		const t: TurnInfo = { turnIndex: event.turnIndex ?? f.turn, stopReason: msg.stopReason, toolCalls, toolResults };
 		f = updateFeatures(f, t, policy);
+		turnCtx = ctx;
+		recentTurns.push({ turn: f.turn, stopReason: msg.stopReason, tools: toolCalls.map((c: any) => {
+			const r = toolResults.find((x: any) => x.toolCallId === c.id);
+			return { name: c.name, args: JSON.stringify(c.args ?? {}), isError: !!r?.isError, output: r?.text ?? "" };
+		}) });
+		if (recentTurns.length > 10) recentTurns.shift();
 		if (mode === "off") {
 			newPending({ decided_at_turn: f.turn, gate: "routing_off", engine_rule: "off", engine_reason: "routing is off", switch: false, tier: null, floor: null, estimate: null, effort_set: policy.off_switch.pinned_effort });
 			return;
@@ -211,6 +249,11 @@ export default function routedPi(pi: ExtensionAPI) {
 		if (actual && actual.tier !== f.tier) f = { ...f, tier: actual.tier };
 
 		let a: EngineAnswer = await engine.decide(f, policy, ctx.signal);
+		const jc = (a.raw as any)?.judge_call;
+		if (jc) {
+			overhead.push({ turn: f.turn, model: jc.model, usage: jc.usage, latency_ms: jc.latency_ms, stop_reason: jc.stop_reason, error: jc.error });
+			out.append("decisions.jsonl", { event: "judge_call", turn: f.turn, ...jc, usd_list_price: priceUsage(policy, jc.model, jc.usage), rule: a.rule, tier_wanted: a.tier, reason: a.reason, confidence: a.confidence });
+		}
 		let testUsed: string | null = null;
 		if (tests.ROUTER_FORCE_STEP_UP_AT != null && f.turn === tests.ROUTER_FORCE_STEP_UP_AT && f.tier < policy.step_up.to_tier) {
 			a = { tier: policy.step_up.to_tier, rule: "test.force_step_up", reason: `TEST SWITCH ROUTER_FORCE_STEP_UP_AT=${f.turn}`, confidence: 1 };
@@ -220,7 +263,9 @@ export default function routedPi(pi: ExtensionAPI) {
 			a = { tier: policy.step_down.to_tier, rule: "test.force_step_down", reason: `TEST SWITCH ROUTER_FORCE_STEP_DOWN_AT=${f.turn}`, confidence: 1 };
 			testUsed = "ROUTER_FORCE_STEP_DOWN_AT";
 		}
-		const spent = calls.reduce((s, c) => s + ((c as any).usd_list_price?.total ?? 0), 0);
+		const spent = calls.reduce((s, c) => s + ((c as any).usd_list_price?.total ?? 0), 0)
+			+ overhead.reduce((s, o) => s + priceUsage(policy, o.model, o.usage).total, 0) // judge calls count toward the ceiling
+		+ subtaskCalls.reduce((s, o) => s + priceUsage(policy, o.model, o.usage).total, 0); // so do sub-tasks
 		const d = route(f, a, policy, { nowMs: Date.now(), turnsLeft: policy.max_turns - f.turn, spentUsd: spent });
 		const snapshot = { ...f, calls: undefined, _failed_per_turn: undefined, _edits: undefined } as Record<string, unknown>;
 		let effective = String(pi.getThinkingLevel());
@@ -243,6 +288,29 @@ export default function routedPi(pi: ExtensionAPI) {
 	pi.on("agent_settled", () => flushReceipt("agent_settled"));
 	pi.on("session_shutdown", () => flushReceipt("session_shutdown"));
 
+	// Second routing level: sub-tasks. The child sees only the spec (subtask.ts). With routing off, the
+	// child runs on the pinned model instead (no routing at all).
+	pi.registerTool({
+		name: "subtask", label: "Subtask", description: SUBTASK_DESCRIPTION, parameters: SUBTASK_PARAMETERS as any,
+		async execute(toolCallId: string, params: SubtaskSpec, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
+			const cwd = ctx?.cwd ?? process.cwd();
+			const pol = mode === "off"
+				? { ...policy, subtasks: { ...policy.subtasks, model: policy.off_switch.pinned_model, effort: policy.off_switch.pinned_effort } }
+				: policy;
+			const r = await runSubtask(params, pol, cwd, signal);
+			const attempts = r.attempts.map(({ answer, ...a }) => ({ ...a, usd_list_price: priceUsage(policy, a.model, a.usage) }));
+			for (const a of r.attempts) subtaskCalls.push({ model: a.model, usage: a.usage, latency_ms: a.latency_ms });
+			out.append("decisions.jsonl", {
+				event: "subtask", level: "subtask", tool_call_id: toolCallId, turn: f.turn, mode,
+				routed_to: modelKey(pol.subtasks.model), fallback_used: r.attempts.length > 1, ok: r.ok,
+				context_given: "spec only (no parent history)", spec: params, spec_chars: r.prompt.length,
+				tools: pol.subtasks.tools, attempts,
+			});
+			if (!r.ok) throw new Error(`subtask failed on every model: ${attempts.map((a) => `${a.model}: ${a.error}`).join("; ")}`);
+			return { content: [{ type: "text", text: r.answer }], details: { models: attempts.map((a) => a.model), ok: true } };
+		},
+	} as any);
+
 	pi.registerCommand("route", {
 		description: "routed-pi: explain recent routing decisions; `/route off` pins the model, `/route on` resumes",
 		handler: async (args: string, ctx: any) => {
@@ -258,7 +326,7 @@ export default function routedPi(pi: ExtensionAPI) {
 				out.append("decisions.jsonl", { event: "routing_on", source: "/route on" });
 				text = "Routing is ON. The next decision is made at the end of the current turn.";
 			} else if (cmd === "status") {
-				const r = buildReceipt(policy, calls, n429);
+				const r = buildReceipt(policy, calls, n429, overhead, subtaskCalls);
 				text = `Routing ${mode.toUpperCase()} · engine ${engine.name} · policy ${policy.version} · tier ${f.tier} (${tierOf(policy, f.tier).model.id}) · ${r.calls} calls, ${r.switches} switches, list-price cost $${r.cost_usd_list_price.total.toFixed(5)}`;
 			} else {
 				const k = Number(cmd === "explain" ? n : cmd) || 5;

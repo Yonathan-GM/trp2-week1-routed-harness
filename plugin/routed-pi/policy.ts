@@ -25,7 +25,16 @@ export interface Policy {
 	start_tier: number;
 	off_switch: { pinned_model: ModelRef; pinned_effort: Effort };
 	tiers: Tier[];
-	subtasks: { model: ModelRef; effort: Effort; fallback_tier: number; tools: string[] };
+	subtasks: { model: ModelRef; effort: Effort; fallback_tier: number; tools: string[]; timeout_s: number; max_answer_chars: number };
+	judge: {
+		model: ModelRef; // the cheap model that answers for the llm-judge engine
+		consult_every_turns: number; // consult at least this often (also on rising signals)
+		min_confidence: number; // a switch the judge asks for below this confidence is ignored
+		max_output_tokens: number;
+		timeout_s: number;
+		recent_turns: number; // how many recent turns the judge sees
+		tool_output_chars: number; // per tool output, head+tail
+	};
 	prices: { models: Record<string, ModelPrice> };
 	budget: { cost_ceiling_per_task_usd: number; latency_target_s: number };
 	floors: Floor[];
@@ -90,7 +99,19 @@ export function validatePolicy(p: Policy): string[] {
 	};
 	if (!/^\d+\.\d+\.\d+$/.test(String(p.version))) errs.push("version must be MAJOR.MINOR.PATCH");
 	if (!Array.isArray(p.tiers) || p.tiers.length < 2) errs.push("tiers: need at least 2");
-	const models = [...(p.tiers ?? []).map((t) => t.model), p.off_switch?.pinned_model, p.subtasks?.model].filter(Boolean) as ModelRef[];
+	const models = [...(p.tiers ?? []).map((t) => t.model), p.off_switch?.pinned_model, p.subtasks?.model, p.judge?.model].filter(Boolean) as ModelRef[];
+	if (!p.judge?.model) errs.push("judge.model missing");
+	num(p.subtasks?.timeout_s, "subtasks.timeout_s", 1);
+	num(p.subtasks?.max_answer_chars, "subtasks.max_answer_chars", 100);
+	const readOnly = ["read", "grep", "find", "ls"];
+	for (const t of p.subtasks?.tools ?? []) if (!readOnly.includes(t)) errs.push(`subtasks.tools: "${t}" is not read-only (allowed: ${readOnly.join(", ")})`);
+	num(p.judge?.consult_every_turns, "judge.consult_every_turns", 1);
+	num(p.judge?.min_confidence, "judge.min_confidence");
+	if (p.judge?.min_confidence > 1) errs.push("judge.min_confidence must be <= 1");
+	num(p.judge?.max_output_tokens, "judge.max_output_tokens", 16);
+	num(p.judge?.timeout_s, "judge.timeout_s", 1);
+	num(p.judge?.recent_turns, "judge.recent_turns", 1);
+	num(p.judge?.tool_output_chars, "judge.tool_output_chars", 100);
 	for (const m of models) {
 		const pr = p.prices?.models?.[modelKey(m)];
 		if (!pr) { errs.push(`prices.models["${modelKey(m)}"] missing`); continue; }

@@ -1,4 +1,4 @@
-# Routing policy, version 1.0.0 (2026-12-11)
+# Routing policy, version 1.1.1 (2026-12-11)
 
 This page explains, in plain words, how the routed-pi plugin chooses a model for each step of a
 coding task. The plugin reads every number from one file, `policy/routing-policy.json`; nothing is
@@ -11,6 +11,7 @@ built into the code. Change that file to change the behaviour, and raise its `ve
 | Cheap (tier 0) | NVIDIA `nemotron-3.5-lightning-30b-a3b` | where every task starts | $0.025 / $0.005 / $0.10 |
 | Strong (tier 1) | NVIDIA `nemotron-3-ultra-550b-a55b` | when the work gets hard | $0.30 / $0.06 / $1.20 |
 | Helper | Google `gemini-3.5-flash-lite` | small side jobs ("sub-tasks") only, with a fresh, short brief | $0.30 / $0.03 / $2.50 |
+| Judge | NVIDIA `nemotron-3.5-lightning-30b-a3b` | answers routing questions, only when the llm-judge engine is chosen | as the cheap tier |
 
 - Both tiers think at **medium** effort. The plugin sets the effort again every time it changes
   model, so the strong model never inherits a setting from the cheap one.
@@ -88,10 +89,20 @@ if fewer). See "How a switch is priced".
 An engine only gives an answer; steps 1 and 3–9 above are applied after it, whatever it says.
 - **rules** (the default, and the one used for the reported "Best" runs): the move-up and move-down
   conditions above, with no AI model involved.
-- **llm-judge**: a second engine that asks the cheap model to judge the situation. It is planned
-  and not in this version yet; it will be compared on tuning tasks only. Because it reads the task
-  text, someone could try to talk it into a cheaper model. The protected-file rule still holds,
-  because it is applied after the engine.
+- **llm-judge**: a second engine that asks the cheap model which tier should take the next step.
+  - **What it sees:** a short summary of the same signals the rules use, plus the commands and
+    (shortened) outputs of the last 2 steps. It does not see the task text.
+  - **When it is asked:** only when something happens or every 4 steps. "Something happens" means
+    a warning sign rises to a new level since the judge was last asked (half its limit, then the
+    full limit), or tests pass after an edit. It is never asked right after a failed step.
+  - **How it answers:** `{"tier", "confidence", "reason"}`. An answer that can't be read, an error,
+    a timeout, or a switch asked for with confidence below 0.6 all mean "stay".
+  - **What it costs:** its own model calls are counted as routing overhead on the receipt, and
+    count toward the cost limit.
+  - **Can it be talked into something?** Text in the command output could sway it. It can still
+    only pick between the two tiers, and the protected-file rule and the payback check are applied
+    after it.
+  - **Where it's used:** compared on tuning tasks only. The reported "Best" runs use **rules**.
 
 ## How a switch is priced
 
@@ -106,6 +117,22 @@ the decision record:
 Changing model is only worth it when the cheaper calls that follow make up the difference. After
 the call, the record also holds the provider's actual token counts, so each estimate can be
 checked. The plugin never uses Pi's internal cache timer or price table for this.
+
+## Sub-tasks (the second level of routing)
+
+The main agent has one extra tool, `subtask`, for read-only investigations ("where is X defined?").
+- **The brief:** the agent writes a short brief (goal, files to start from, facts, the answer it
+  wants).
+- **The helper:** the plugin starts a fresh helper with **only that brief** and the repository on
+  disk. The helper gets none of the conversation, no extra instructions and no plugins, and it can
+  only read: `read`, `grep`, `find`, `ls`.
+- **Which model:** the helper runs on Google `gemini-3.5-flash-lite`. If that fails (error, rate
+  limit, no answer, 4-minute timeout), it is retried once on the cheap NVIDIA model.
+- **Why another model is cheap here:** a helper starts with an empty cache anyway, so routing it
+  to another model costs no cache refill.
+- **What the agent gets back:** the helper's answer, at most 6,000 characters. Every helper run
+  is recorded with its model, tokens and cost.
+- **When routing is off:** the helper runs on the pinned strong model instead.
 
 ## What the engineer sees, and how to turn it off
 
