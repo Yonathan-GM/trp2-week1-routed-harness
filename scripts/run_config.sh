@@ -19,7 +19,8 @@
 #   INSTALL_ONLY=1  build the env + install the agent + resolve the repo dir, no model calls (dry check)
 #
 # 429 handling (safety net for held-out runs):
-#   - Pi retries a 429 itself (same model, 3 tries). Every 429 event is logged to <out>/429.jsonl.
+#   - Pi retries a 429 itself (same model; retry.maxRetries 15 set by PiInRepo). Every 429 event is
+#     logged to <out>/429.jsonl. The turn cap counts working turns only (harbor_ext/turn_cap.ts).
 #   - A trial that ENDS because of 429s (Pi gave up) is marked "rate_limited" in <out>/trial_status.jsonl:
 #     an infrastructure failure, NOT a model failure. Every other trial is marked "completed".
 #   - Ids run in chunks of CHUNK (default 4). After the first rate-limited trial, every later chunk and

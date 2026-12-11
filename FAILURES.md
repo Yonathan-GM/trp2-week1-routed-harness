@@ -65,6 +65,6 @@ Held-out failures are added after the A/B/Best runs; this draft lists what the t
 - **Fix (2026-12-11, user decision):** A stopped at 13:18 UTC (evidence in `runs/A-turncap429/`, never
   counted). `harbor_ext/turn_cap.ts` replaces Harbor's extension for A, B and Best: only working turns
   count (cap 80), hard caps 200 turns / 60 min. Unit tests `tests/turn_cap.test.ts`; live check on
-  pdoc-806 in `tuning-runs/turncap-check/`. A reruns from scratch on all five ids.
+  pdoc-806 in `notes/evidence/tuning/turncap-check-A-pdoc-806/` (passed: 10 429 turns, stopped at 15 working of 26 total). A reruns from scratch on all five ids.
 - **Matched scenario:** 01 (a 429 counted as a failed turn). Different counter: Harbor's turn counter,
   not the plugin's. The plugin itself never switches after an error turn (decision 1).

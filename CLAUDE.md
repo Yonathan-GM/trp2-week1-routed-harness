@@ -2,7 +2,8 @@
 
 ## RESUME HERE (written 2026-12-11 ~14:15 UTC, before the 1 h PC shutdown)
 **Status at shutdown:** NO held-out run counts yet. Nothing is running (`docker ps` empty).
-<!--STATUS-->
+- Working-turn cap checked live 13:19–13:23 UTC (ultra, pdoc-806, cap 15): 26 turns, 10 of them 429s,
+  stopped at 15 working turns; check_pinned passes (`notes/evidence/tuning/turncap-check-A-pdoc-806/`).
 - A's held-out attempts so far are evidence only, never counted:
   - `runs/A-retry3/`: Pi's default 3 retries; every trial ended on 429 (FAILURES F-h0).
   - `runs/A-turncap429/`: retry 15, but Harbor's turn cap counted 429 turns (copier 32/81, fusesoc

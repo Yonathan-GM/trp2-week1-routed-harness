@@ -1,0 +1,9 @@
+PASS no router output (plugin not loaded)
+PASS pi.txt has no trace of routed-pi
+PASS agent class is harbor_ext.pi_in_repo:PiInRepo
+PASS one Pi session file (1)
+PASS every call answered by nvidia/nvidia/nemotron-3-ultra-550b-a55b (saw ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS no model change after the start (model_change entries: ['nvidia/nvidia/nemotron-3-ultra-550b-a55b'])
+PASS thinking level stayed 'medium' (entries: ['medium'])
+PASS Pi session cwd '/testbed' == resolved repo dir '/testbed' (testbed_git)
+ALL CHECKS PASS
