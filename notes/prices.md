@@ -47,6 +47,41 @@ Notes:
 ## OpenRouter free tier — https://openrouter.ai/docs/api-reference/limits (fetched 2026-12-08)
 - `:free` models: 20 req/min. 50 req/day with under $10 of credits ever purchased, 1000 req/day with $10 or more.
 
+- Re-checked 2026-12-11: unchanged.
+
+## OpenRouter Nemotron list prices — `GET https://openrouter.ai/api/v1/models` (fetched 2026-12-11 06:53 UTC)
+$/M tokens, input / cache read / output (`:free` variants are 0 / 0 / 0):
+| Model | Input | Cache read | Output |
+|---|---|---|---|
+| nvidia/nemotron-3.5-lightning | 0.025 | 0.005 | 0.10 |
+| nvidia/nemotron-3.5-super-vl | 0.15 | 0.02 | 0.47 |
+| nvidia/nemotron-3-ultra-550b-a55b | 0.30 | 0.06 | 1.20 |
+Cache write price and lifetime: not given by the models API.
+NVIDIA free API (the route we actually use), own observation 2026-12-11: cache still served after 600 s gaps (lower
+bound); coverage 79% (lightning), 54% (ultra) of an 8,061-token repeat; no cache-write field reported
+(notes/harbor-plan.md, logs/probes/nvidia-cache-lifetime-2026-12-11.jsonl).
+
+## Google Gemini API — https://aistudio.google.com/docs/pricing (fetched 2026-12-11; ai.google.dev redirects here)
+$/M tokens, paid tier. Free-tier availability is per model (see notes/harbor-plan.md).
+| Model | Input | Cached input | Output | Free tier |
+|---|---|---|---|---|
+| gemini-4-hydrogen | 1.50 | 0.075 | 7.50 | yes (incl. caching) |
+| gemini-3.8-flash | 0.75 (1.50 from 2027-01-01) | 0.075 (0.15) | 3.75 (7.50) | yes (incl. caching) |
+| gemini-4-neon | 3.00 | 0.15 | 15.00 | no |
+| gemini-4-carbon | 4.00 | 0.20 | 20.00 | no |
+| gemini-3.5-flash-lite | 0.30 | 0.03 (+ $1.00/M tokens/hour storage) | 2.50 (incl. thinking) | yes, but caching "Not available" on free tier |
+
+gemini-3.5-flash-lite row verified verbatim 2026-12-11 (Standard tab, https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite
+and https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). Free tier: input/output "Free of charge",
+context caching "Not available", used to improve products "Yes".
+Caching docs (https://aistudio.google.com/docs/caching, 2026-12-11): implicit caching "enabled by default on all Gemini
+2.5 and newer models", but 3.5 Flash-Lite is not in the implicit-caching table. Minimum 4,096 input tokens on Gemini 3/4;
+"best-effort time to live (TTL) of up to 24 hours"; "offers no guaranteed retention window". Cached count field:
+`usageMetadata.cachedContentTokenCount`. → For the policy: flash-lite is used only for sub-tasks (cold start), so its
+cache lifetime does not enter a switch estimate; treat cache read as unavailable on free tier.
+Cache storage price, cache write premium and implicit-cache lifetime: not captured (the page was truncated on
+fetch). → to verify before the estimator uses Gemini.
+
 ## To verify
 - Whether Pi's Anthropic provider sends effort top-level (breaks the cache) or as a per-message system item.
 - Whether Pi's OpenAI provider uses the Responses API and lets me set `prompt_cache_options.ttl`.

@@ -3,31 +3,69 @@
 This repo is my TRP2 Week 1 submission (10 Academy / tenx): **The Routed Harness**.
 The full assignment is in `BRIEF.md` — read it before making design decisions.
 
-## Current focus: the INTERIM (due Wednesday 20:00 UTC, 30%)
-A Sim Hours "world" of Copperline's agent platform plus at least 3 scenarios where
-model routing goes wrong.
+## Current focus: the FINAL (due Saturday 20:00 UTC, 70%)
+The Pi plugin that routes each call and sub-task to a model + reasoning effort, run through
+Harbor on SWE-rebench: configurations A (pinned strongest, default effort), B (pinned
+cheapest) and Best (plugin + my best engine) on EVERY id in the shared held-out list.
 
-- At least 1 scenario caused inside my plugin, at least 1 caused by Pi or a provider.
-- Each scenario: mechanism + citation (by alias from BRIEF.md references),
-  public half (alerts, dashboard readings, engineer complaint, log lines, traces),
-  sealed half (root cause, ordered investigation milestones, unsafe moves,
-  at least one decoy that the evidence rules out).
-- The Sim Hours file format is NOT released yet. Draft in markdown under
-  `interim/world/`; convert to the official format once the authoring skill is out.
+- FROZEN at the interim: `interim/` and `PREDICTIONS.md`. Do not edit them.
+- Held-out ids arrive by Friday from the program team; commit unchanged as `HELDOUT.md`.
+  Tune only on OTHER SWE-rebench tasks; tuning runs never go into RESULTS.md.
+- Model pool: ≥2 models from ≥2 providers, most expensive ≥3× the cheapest per token.
+  **Budget: $0, free tiers only** (decided 2026-12-11). Final pool:
+  - **A** = `nvidia/nemotron-3-ultra-550b-a55b` (strongest; pinned, default effort)
+  - **B** = `nvidia/nemotron-3.5-lightning-30b-a3b` (cheapest; pinned)
+  - **Best** = plugin routing between those two, with Google `gemini-3.5-flash-lite`
+    (`GEMINI_API_KEY`) as the second provider.
+  - All configs: `--ak max_turns=80`, `-n 2`.
+  - Costs are **list-price estimates** from `notes/prices.md`, not prices paid ($0 on free tiers).
+    Disclose in KNOWN_GAPS.md. NVIDIA publishes no per-token price for its free API; the
+    Nemotron rows are OpenRouter's list prices for the same models.
+  - NVIDIA limits: the build.nvidia.com account page shows no credits or limits (checked
+    2026-12-11); forum reports suggest ~40 RPM free (unofficial). Responses carry no rate-limit
+    headers. Run scripts must back off on 429 and log every 429.
+  Keys in env vars only, never written to a file: the three `export` lines (OPENROUTER/NVIDIA/
+  GEMINI_API_KEY) are at the TOP of `~/.bashrc`, above its non-interactive return (moved
+  2026-12-11; backup `~/.bashrc.bak`). Claude's shell inherits them only if Claude Code was
+  started from a terminal opened after that change; otherwise prefix commands with
+  `source ~/.bashrc;`. Check with yes/no only, never print values.
+- Each task: 10–30 min, Docker ≥4 GB memory, ~30 GB disk.
 
-## Deliverables (interim)
-- `interim/world/`         world + scenario files (as loaded with Import & check)
-- `interim/ADMISSION.md`   each scenario's Admission result
-- `interim/SOURCES.md`     each mechanism -> documentation alias or my own observation
-- `PREDICTIONS.md`         (repo ROOT) probability 0–1 per scenario + reasons
+## Deliverables (final, repo root unless noted)
+- `README.md`     one command to install the plugin into pinned Pi; one command to run a
+                  configuration through Harbor on a list of task ids; Pi version, Harbor
+                  version, agent adapter; credit for forked code, my own parts marked
+- `POLICY.md` + the policy file: allowed models, cost ceiling per task, latency target,
+                  minimum tiers for sensitive paths, step-up / step-down / no-switch rules,
+                  version number; readable by a non-engineer
+- `DESIGN.md`     ≤2 pages: engines + shared interface; routing levels + context each gets;
+                  switch-cost model; what each switch loses; compaction handling; whether a
+                  model change takes effect at the next LLM call and how I tested it
+- `HELDOUT.md`    the shared task-id list, unchanged
+- `runs/`         Harbor output of A, B, Best on every held-out id (test result, provider-
+                  reported usage, and the receipt for Best)
+- `traces/`       one JSONL record per decision in Best runs (engine inputs/output, rule
+                  fired, stay + switch estimates, reported usage, task outcome)
+- `RESULTS.md`    one table, A/B/Best on held-out ids only: passed/total; cost per passed
+                  task split cached-in / uncached-in / output; cache hit rate; median latency
+                  per LLM call; wall-clock per task; number of switches. Say where Best < A.
+- `FAILURES.md`   every plugin failure seen in runs, matched to a PREDICTIONS.md scenario
+- `CLAIMS.md`, `KNOWN_GAPS.md`  each claim with confidence + file behind it; every known gap
+- `MEMO.md`       one page to Copperline's VP Eng: recommendation first, saved/cost, what an
+                  engineer sees, how to turn it off
+- Also required in the plugin: `/route` command, per-task receipt (incl. labelled estimate of
+  staying pinned to A's model), one command to switch routing off; a trace showing the
+  plugin was loaded in a Harbor run.
 
-## Rubric reminders
-- Realism 35%: every mechanism cited and correct; owners, dashboards, traces present
-  where a responder would look; at least one scenario based on something I observed.
-- Sealed half 25%: root cause reachable only via the milestones; decoy needs evidence
-  to clear; unsafe move genuinely tempting.
-- Predictions 15%: reasons tied to named features of MY plugin; real spread.
-- Interview 25%: I must be able to explain every scenario and where the world simplifies.
+## Rubric reminders (final)
+- Gates: a number with no run file/trace = 0; a fabricated number disqualifies; RESULTS.md
+  missing an id/config or reporting another task = 1 on Results integrity; an undisclosed
+  gap caps every row at 3.
+- Switch economics 15%; Policy and engines 15% (two engines behind one interface, floors
+  applied after the engine); Context integrity 10% (no request rewriting outside sub-tasks,
+  compaction = cache reset); Results integrity 20%; Failure prediction 10% (Brier vs
+  FAILURES.md); Calibrated claims 15%; Explanation 10% (5 drawn decision records, memo);
+  Ownership 5% (a finding with evidence).
 
 ## Rules for you (Claude)
 - Never state provider prices or cache lifetimes from memory. Look them up in the
@@ -70,3 +108,27 @@ These are commitments the final plugin must keep. PREDICTIONS.md relies on them.
 - [x] Sim Hours conversion + Admission: world software/copperline-routing 0.2.1; 01′ v0.2.0,
       03 v0.2.1, 04′ v0.2.2 all admitted 2026-12-09 (see interim/ADMISSION.md)
 - [ ] Tag interim-submission, make public, submit (Wed 20:00 UTC)
+
+### Final
+- [x] Machine check 2026-12-11: WSL 11 GiB RAM (no .wslconfig → WSL default), 8 threads
+      (i5-10210U, 4 cores), 113 GB free on host C: (WSL disk + Docker data live there)
+- [x] Docker Desktop + WSL integration: MemTotal 11.6 GiB, 8 CPUs (2026-12-11)
+- [x] uv 0.13.14 + Harbor 0.28.0 installed (`uv tool install harbor==0.28.0`)
+- [x] Oracle on swe-rebench/tobymao__sqlglot-4696: reward 1.0, 7m14s wall, 6m44s of it env setup
+      (`tuning-runs/oracle-sqlglot-4696/`). Check it is not in HELDOUT.md when the list arrives.
+- [x] Pi 1.8.0 pinned to NVIDIA nemotron-3.5-lightning on the same task (max_turns=40):
+      reward 0.0 (hit the turn cap), 41 calls, 5m15s; details in notes/harbor-plan.md.
+      Measure trials with `scripts/measure_trial.py <trial-dir>`.
+- [x] Gemini key confirmed 2026-12-11 08:12 UTC (gemini-3.5-flash-lite HTTP 200; earlier 3.8-flash got 503)
+- [x] Routing plugin v0.1.0 (rules engine): plan in notes/plugin-plan.md (approved 2026-12-11).
+      27 offline tests pass; smoke + off switch + /route (RPC) pass; Best loads in Harbor (tuning).
+- [x] Obs 6: Pi sends NO effort to NVIDIA (supportsReasoningEffort=false) → KNOWN_GAPS G2.
+- [x] Obs 7 decision (2026-12-11): Pi starts in the task repo for A, B and Best alike
+      (harbor_ext/pi_in_repo.py, resolved by the verifier's rule, fails loudly). A/B = PiInRepo,
+      no extension; Best = RoutedPi(PiInRepo). Held-out check (no model calls):
+      `INSTALL_ONLY=1 scripts/run_config.sh B <ids> <out>` then `scripts/verify_repo_dirs.py <job>`.
+      Pinning check for A/B trials: `scripts/check_pinned.py <trial> <provider/model>`.
+- [ ] Tuning runs with repo start dir: Best (rerun), B, A
+- [ ] llm-judge, then subtask tool (only after Best works; KNOWN_GAPS G7 until then)
+- [ ] HELDOUT.md committed (Friday)
+- [ ] Plugin, POLICY, DESIGN; A / B / Best runs; RESULTS, FAILURES, CLAIMS, KNOWN_GAPS, MEMO

@@ -1,0 +1,8 @@
+{"t": "2026-12-11T08:12:22.162767+00:00", "model": "nvidia/nemotron-3.5-lightning-30b-a3b", "gap_s": 0, "http": 200, "prompt_tokens": 8061, "cached_tokens": 0, "error": null}
+{"t": "2026-12-11T08:12:23.412084+00:00", "model": "nvidia/nemotron-3-ultra-550b-a55b", "gap_s": 0, "http": 200, "prompt_tokens": 8061, "cached_tokens": 0, "error": null}
+{"t": "2026-12-11T08:13:23.655200+00:00", "model": "nvidia/nemotron-3.5-lightning-30b-a3b", "gap_s": 60, "http": 200, "prompt_tokens": 8061, "cached_tokens": 6336, "error": null}
+{"t": "2026-12-11T08:13:24.785004+00:00", "model": "nvidia/nemotron-3-ultra-550b-a55b", "gap_s": 60, "http": 200, "prompt_tokens": 8061, "cached_tokens": 4384, "error": null}
+{"t": "2026-12-11T08:18:26.406271+00:00", "model": "nvidia/nemotron-3.5-lightning-30b-a3b", "gap_s": 300, "http": 200, "prompt_tokens": 8061, "cached_tokens": 6336, "error": null}
+{"t": "2026-12-11T08:18:26.563270+00:00", "model": "nvidia/nemotron-3-ultra-550b-a55b", "gap_s": 300, "http": 200, "prompt_tokens": 8061, "cached_tokens": 4384, "error": null}
+{"t": "2026-12-11T08:28:27.405283+00:00", "model": "nvidia/nemotron-3.5-lightning-30b-a3b", "gap_s": 600, "http": 200, "prompt_tokens": 8061, "cached_tokens": 6336, "error": null}
+{"t": "2026-12-11T08:28:28.556942+00:00", "model": "nvidia/nemotron-3-ultra-550b-a55b", "gap_s": 600, "http": 200, "prompt_tokens": 8061, "cached_tokens": 4384, "error": null}

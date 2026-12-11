@@ -1,0 +1,140 @@
+{
+    "schema_version": 1,
+    "id": "497685bf-144f-4e12-81d1-b706f8f414bd",
+    "task_name": "swe-rebench/tobymao__sqlglot-4696",
+    "trial_name": "tobymao__sqlglot-4696__zSLJW7U",
+    "trial_uri": "file:///home/yonathan/projects/trp2-week1-routed-harness/tuning-runs/B/B-20261211T084102Z-a1/tobymao__sqlglot-4696__zSLJW7U",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "tobymao__sqlglot-4696",
+        "ref": "sha256:637f2bd16aeb12d66d2874d6ffad8891ca3b741a5743297b82c42303bb4475c2"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "6f0d3631a49a55003c6d57a18dfef63e6f846f87ad52dccb267ab92d163382ce",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/tobymao__sqlglot-4696",
+            "ref": "sha256:637f2bd16aeb12d66d2874d6ffad8891ca3b741a5743297b82c42303bb4475c2",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "tobymao__sqlglot-4696__zSLJW7U",
+        "trials_dir": "tuning-runs/B/B-20261211T084102Z-a1",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "harbor_ext.pi_in_repo:PiInRepo",
+            "import_path": null,
+            "model_name": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+            "base_url": null,
+            "model_api_key_name": "NVIDIA_API_KEY",
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "max_turns": 80
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "d6d77a98-e434-4527-aa25-c9399b72a726",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 411904,
+        "n_cache_tokens": 356928,
+        "n_output_tokens": 8264,
+        "cost_usd": null,
+        "model_usage": {
+            "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+                "n_input_tokens": 411904,
+                "n_cache_tokens": 356928,
+                "n_output_tokens": 8264,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T08:41:21.281683Z",
+    "finished_at": "2026-12-11T08:45:19.733065Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T08:41:21.309788Z",
+        "finished_at": "2026-12-11T08:41:28.459176Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T08:41:28.459253Z",
+        "finished_at": "2026-12-11T08:43:00.609320Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T08:43:00.610527Z",
+        "finished_at": "2026-12-11T08:45:11.924843Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T08:45:12.480489Z",
+        "finished_at": "2026-12-11T08:45:15.376463Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

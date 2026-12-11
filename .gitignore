@@ -11,4 +11,16 @@ runs/tmp/
 # Pi run output (keep only the README)
 logs/*
 !logs/README.md
+!logs/probes/
+# smoke runs: keep only the router traces (decisions.jsonl, receipt); not the toy repos or raw logs
+!logs/smoke/
+logs/smoke/*/*
+!logs/smoke/*/logs/
+logs/smoke/*/logs/*
+!logs/smoke/*/logs/router/
 tools/
+
+# Harbor output: raw jobs and tuning trial dirs stay local; small summaries are copied to notes/evidence/
+jobs/
+tuning-runs/
+*.console.log

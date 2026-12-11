@@ -197,6 +197,37 @@ That is a cache hit rate of 2560 / (2560 + 1780) = **59%** for the session.
     level actually sent (`payload.reasoning`), not the level it asked for.
   - This is a candidate for a Pi-caused scenario based on behaviour I observed myself.
 
+### Observation 6 (final week, 2026-12-11): Pi sends no reasoning effort to NVIDIA at all
+- **Source:** `pi-ai/dist/api/openai-completions.js:1233` sets
+  `supportsReasoningEffort: … && !isNvidia && …`. The bundled `providers/data/nvidia.json` gives both
+  `nvidia/nemotron-3.5-lightning-30b-a3b` and `nvidia/nemotron-3-ultra-550b-a55b`
+  `compat.supportsReasoningEffort: false` and no `thinkingFormat`. With that compat, none of the
+  effort branches (`:566-661`) adds a field to the request.
+- **Live:** the smoke runs (`logs/smoke/20261211T082940Z/logs/router/decisions.jsonl`) logged every
+  outgoing payload in `before_provider_request`. After `setThinkingLevel("medium")` the payload had no
+  `reasoning_effort`, `reasoning`, `thinking`, `enable_thinking` or `chat_template_kwargs`, yet the
+  responses still reported `reasoning_tokens`. So the models reason at the provider's default.
+- **What it means:**
+  - "Default effort" for configuration A, and every effort the plugin sets for NVIDIA tiers, changes
+    Pi's bookkeeping only, not the request.
+  - On this pool, "change effort instead of model" (BRIEF, Auto routers) is not available.
+  - Design decision 2 is still kept (set and log), and the trace records
+    `effort_transport.supportsReasoningEffort=false` so nobody reads `effort_set` as what the provider got.
+  - Gemini sub-tasks do carry effort (google provider).
+
+### Observation 7 (final week, 2026-12-11): Harbor's SWE-rebench task starts Pi in `/`, the repo is in `/testbed`
+- **Image:** the task image `tobymao__sqlglot-4696…env-main` has `WorkingDir=/`, and the repository is at
+  `/testbed` (`docker inspect`, `docker run … pwd; ls -d /testbed`).
+- **Instruction:** the task instruction is the GitHub issue text only (893 chars) and never names `/testbed`.
+- **Pi:** Harbor's Pi adapter runs `pi` without a working directory, so the session header says `"cwd":"/"`.
+- **What happened in the tuning run** (`tuning-runs/pi-nvidia-lightning-sqlglot-4696/`, config-B-like):
+  - Nemotron lightning ran `pip install sqlglot` (from PyPI, 30.40.0).
+  - It debugged that copy in `/opt/conda/lib/python3.12/site-packages`.
+  - It never edited `/testbed`: 0 edit or write tool calls.
+  - Reward 0 after 40 turns.
+- **Effect:** this handicaps A, B and Best alike. It is a property of the harness and task packaging,
+  not of routing. Whether to point Pi at `/testbed` is a decision for all three configs together.
+
 ---
 
 # Pi source research (read-only, no API calls) — 2026-12-08
