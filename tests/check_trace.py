@@ -64,6 +64,15 @@ def main(path, heldout):
     check(all(r.get("estimate") for r in decided), f"every routed decision ({len(decided)}) logs a stay/switch estimate")
     after_fail = [r for r in calls if r.get("gate") == "no_switch.after_failed_turn"]
     print(f"     decisions kept by 'no switch after a failed turn': {len(after_fail)}")
+    # budget gate (policy 1.2.0+): every decision record carries the budget state
+    if str(recs[0].get("policy_version", "0")) >= "1.2.0":
+        keys = {"spent_usd", "ceiling_usd", "reached", "gate"}
+        check(all(keys <= set((r.get("budget") or {}).keys()) for r in calls), "every decision record logs the budget state (spent, ceiling, reached, gate)")
+        fired = [r["call"] for r in calls if (r.get("budget") or {}).get("gate")]
+        print(f"     budget gate fired at calls {fired[:10]}{'…' if len(fired) > 10 else ''}" if fired else "     budget gate did not fire")
+        for r in calls:
+            if (r.get("budget") or {}).get("gate") == "budget.ceiling_reached":
+                check(not r.get("switch"), f"call {r['call']}: no step-up after the ceiling")
     print("ALL CHECKS PASS" if ok else "SOME CHECKS FAILED")
     return 0 if ok else 1
 

@@ -46,6 +46,16 @@ Every gap we know of, with the file that shows it. Last updated 2026-12-11.
 Harbor installs Node and Pi with npm inside every task container (`agent_setup` in each trial's
 `result.json`). This adds to wall-clock time per task, equally for all configurations.
 
+### G9. One held-out task cannot be passed in our setup: `sigma67__ytmusicapi-909_interface`
+- **Finding:** Harbor's oracle (the reference patch) scored **0** on this id, twice
+  (`runs/oracle/oracle-heldout/`, `runs/oracle/oracle-ytmusicapi-recheck/`).
+- **Why:** 3 of its 25 fail-to-pass tests (`test_get_playlist_audiobook` ×2,
+  `test_get_playlist_author`) fail with the reference patch. They call the live YouTube Music API
+  ("Unable to find 'contents'…"). Other tests in the file error with `KeyError: 'auth'`, which
+  means they need credentials we don't have.
+- **In RESULTS.md:** A, B and Best still run on it, and it stays in every total. It is marked
+  "oracle fails in our setup", so a fail there is not read as a model failure.
+
 ## Prices and caching
 
 ### G4. Costs are list-price estimates; we paid $0

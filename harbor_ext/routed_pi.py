@@ -15,7 +15,9 @@ Proof of loading: the first line of <trial>/agent/router/decisions.jsonl is {"ev
 
 from __future__ import annotations
 
+import json
 import shlex
+import subprocess
 from pathlib import Path, PurePosixPath
 
 from harbor_ext.pi_in_repo import PiInRepo
@@ -25,6 +27,18 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGIN_DIR = REPO / "plugin" / "routed-pi"
 POLICY_FILE = REPO / "policy" / "routing-policy.json"
 REMOTE_DIR = PurePosixPath("/tmp/harbor-pi-agent/routed-pi")
+
+
+def build_info() -> dict:
+    """Git commit of this repo and whether the plugin/policy differ from it (recorded in every Best trial)."""
+    def git(*a: str) -> str:
+        try:
+            return subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception:
+            return ""
+    dirty = git("status", "--porcelain", "--", "plugin", "policy", "harbor_ext")
+    return {"git_commit": git("rev-parse", "HEAD") or None, "plugin_policy_dirty": bool(dirty),
+            "dirty_files": dirty.splitlines()[:20]}
 
 
 def plugin_files() -> list[tuple[Path, PurePosixPath]]:
@@ -45,6 +59,11 @@ class RoutedPi(PiInRepo):
                 remote_path=remote.as_posix(),
                 filename=local.name,
             )
+        info = build_info()
+        await self._upload_config_text(environment, content=json.dumps(info) + "\n",
+                                       remote_path=(REMOTE_DIR / "build-info.json").as_posix(), filename="build-info.json")
+        self.logs_dir.mkdir(parents=True, exist_ok=True)
+        (self.logs_dir / "build-info.json").write_text(json.dumps(info, indent=2) + "\n")
 
     def build_cli_flags(self) -> str:
         base = super().build_cli_flags()

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "updated": "2026-12-11",
   "description": "routed-pi policy for the Week 1 final. Every number the plugin uses comes from this file. Explained in plain words in POLICY.md.",
   "enabled": true,
@@ -108,7 +108,9 @@
     "cost_ceiling_per_task_usd": 0.1,
     "cost_ceiling_note": "list-price estimate; a step-up is refused if the projected task cost would exceed it",
     "latency_target_s": 6.0,
-    "latency_note": "median seconds per LLM call; reported in every receipt, NOT used to switch models"
+    "latency_note": "median seconds per LLM call; reported in every receipt, NOT used to switch models",
+    "on_ceiling": "step_down",
+    "why_on_ceiling": "Once a task's list-price spend (agent calls + judge + sub-tasks) reaches the ceiling, go to the cheap tier without the payback check and allow no step-up; a floor still wins. Added 1.2.0 after the pdoc-806 tuning run overspent ($0.206 vs $0.10)."
   },
   "floors": [
     {
@@ -171,7 +173,7 @@
         "why": "the fix works: finishing touches don't need the strong model"
       },
       "clean_turns": {
-        "min": 8,
+        "min": 5,
         "why": "8 turns on the strong model with no failed command or failing test"
       }
     },

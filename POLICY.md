@@ -1,4 +1,4 @@
-# Routing policy, version 1.1.1 (2026-12-11)
+# Routing policy, version 1.2.0 (2026-12-11)
 
 This page explains, in plain words, how the routed-pi plugin chooses a model for each step of a
 coding task. The plugin reads every number from one file, `policy/routing-policy.json`; nothing is
@@ -20,8 +20,20 @@ built into the code. Change that file to change the behaviour, and raise its `ve
 
 ## Limits
 
-- **Cost ceiling: $0.10 per task** (at list prices). The plugin refuses to move up to the strong
-  model if that would take the task's projected cost over the ceiling.
+- **Cost ceiling: $0.10 per task** (at list prices). The spend counts every model call made for
+  the task: the agent's, the judge's and the helpers'.
+  - **Before the ceiling:** the plugin refuses to move up to the strong model if that would take
+    the task's projected cost over the ceiling.
+  - **At the ceiling (the budget gate):** once the spend reaches the ceiling, the plugin moves back
+    to the cheap model at once. It skips the "pays for itself" check and the waiting rules, and it
+    allows no further move up.
+  - **Exceptions:** a protected-file step still gets the strong model, even over the ceiling. The
+    record then says `budget_gate_overridden_by_floor`. And it still never switches right after a
+    failed step.
+  - **Where you see it:** every decision record shows the spend so far, the ceiling and whether the
+    gate fired. The receipt says when it fired.
+  - **Why it exists:** in a tuning run the plugin moved up at the 6th call, never came back down,
+    and the task cost $0.21 against the $0.10 ceiling.
 - **Latency target: 6 seconds** (median per model call). This is reported on every receipt. It is
   **not** used to switch models.
 - **Turn budget: 80 turns** per task (Harbor's `max_turns`).
@@ -54,7 +66,7 @@ The plugin moves up when any one of these is true:
 It moves back down when either of these is true:
 
 1. **The fix works:** the tests pass after an edit.
-2. **Things are calm:** 8 turns in a row on the strong model with no failed command and no failing
+2. **Things are calm:** 5 turns in a row on the strong model with no failed command and no failing
    test.
 
 …and **only if the move pays for itself**. Changing model throws away the provider's cache of the
@@ -75,6 +87,7 @@ if fewer). See "How a switch is priced".
 ## How a decision is made, in order
 
 1. Did the last step fail? → stay.
+   - Has the task reached its cost ceiling? → cheap model (protected files excepted), and stop here.
 2. The routing engine gives its answer (see below).
 3. Protected file rule: the answer is raised to the strong model if a protected file is involved.
 4. Same model as now? → stay.

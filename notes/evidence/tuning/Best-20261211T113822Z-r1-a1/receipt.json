@@ -1,0 +1,68 @@
+{
+  "reason": "agent_settled",
+  "policy_version": "1.1.1",
+  "calls": 56,
+  "switches": 1,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 5,
+      "input": 13095,
+      "cacheRead": 14784,
+      "cacheWrite": 0,
+      "output": 531,
+      "usd": 0.00045439500000000007
+    },
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 51,
+      "input": 195537,
+      "cacheRead": 2244608,
+      "cacheWrite": 0,
+      "output": 10055,
+      "usd": 0.20540357999999997
+    }
+  },
+  "tokens": {
+    "uncached_input": 208632,
+    "cached_input": 2259392,
+    "cache_write": 0,
+    "output": 10586
+  },
+  "cache_hit_rate": 0.9154659760196822,
+  "cost_usd_list_price": {
+    "uncached_input": 0.058988475,
+    "cached_input": 0.13475040000000005,
+    "output": 0.0121191,
+    "total": 0.20585797499999997
+  },
+  "routing_overhead": {
+    "calls": 0,
+    "input": 0,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "output": 0,
+    "usd": 0
+  },
+  "subtasks": {
+    "attempts": 1,
+    "by_model": {
+      "google/gemini-3.5-flash-lite": {
+        "attempts": 1,
+        "input": 16872,
+        "cacheRead": 18275,
+        "cacheWrite": 0,
+        "output": 171,
+        "usd": 0.0060373499999999995
+      }
+    },
+    "usd": 0.0060373499999999995
+  },
+  "total_cost_incl_overhead_usd": 0.21189532499999997,
+  "estimated_cost_if_pinned_to_A_usd": 0.21085631999999999,
+  "estimate_note": "ESTIMATE: the same calls with the same token counts repriced at nvidia/nvidia/nemotron-3-ultra-550b-a55b list prices. It assumes this run's trajectory: a run pinned to A makes different calls and can carry a larger context (tuning task: estimate $0.082, measured A $0.135; CLAIMS.md). Not evidence of savings.",
+  "median_latency_s": 4.644,
+  "latency_target_s": 6,
+  "latency_target_met": true,
+  "cost_ceiling_usd": 0.1,
+  "rate_limited_responses_429": 0,
+  "price_note": "List prices from the policy file; we paid $0 on free tiers."
+}

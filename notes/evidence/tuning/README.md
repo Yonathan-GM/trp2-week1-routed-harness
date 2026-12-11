@@ -15,3 +15,7 @@ and where present `repo-dir.json`, the routed-pi `decisions.jsonl` and `receipt.
 | `BestJudge-20261211T090344Z-r1-a1_policy-1.1.0` | BestJudge (llm-judge engine, policy 1.1.0): reward 1.0; 32 judge calls, 9 cut at 2048 tokens, consulted every turn 13–31 → policy 1.1.1 fix; subtask tool not called |
 | `Best-20261211T091548Z-r1-a1_policy-1.1.1` | Best (rules, plugin 0.2.0 with subtask tool): reward 1.0, 35 calls, 4 switches, $0.022; subtask not called |
 | `BestJudge-20261211T092018Z-r1-a1_policy-1.1.1` | BestJudge after the fix: reward 1.0, 43 calls, 12 judge calls (0 truncated), $0.016 incl. judge; subtask not called |
+| `oracle-pdoc-806` | Harbor oracle on second tuning task `mitmproxy__pdoc-806`, reward 1.0 |
+| `Best-20261211T113822Z-r1-a1` | Best, plugin 0.2.1 (subtask in system prompt), pdoc-806: reward 1.0; **subtask called once unprompted** (Gemini, ok); stepped up at call 6 and never came down: $0.206 list, over the $0.10 ceiling |
+| `B-20261211T115151Z-r1-a1` | B on pdoc-806: reward 1.0, 81 calls (hit turn cap's last call aborted), 3 recovered 429s |
+| `Best-20261211T115822Z-r1-a1` | Best, plugin 0.2.1, sqlglot-4696: reward 1.0, 64 calls, 6 switches, $0.039; subtask not called |

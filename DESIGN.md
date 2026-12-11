@@ -43,3 +43,24 @@ The plan is in `notes/plugin-plan.md`.
 - **What the plugin does:** it sets effort after every model change (design decision 2).
 - **What Pi sends to NVIDIA:** no effort field at all (KNOWN_GAPS.md G2, Observation 6). So in this
   pool, effort is not a routing lever, and the traces say so per call (`effort_transport`).
+
+## The budget gate (policy 1.2.0): why it exists
+- **What happened:** in the tuning run of Best on `mitmproxy__pdoc-806` (plugin 0.2.1, policy 1.1.1,
+  `notes/evidence/tuning/Best-20261211T113822Z-r1-a1/`), the rules engine stepped up at call 6
+  (3 failed commands). It then stayed on ultra for the remaining 50 calls.
+  - **Why it never stepped down:** the step-down rule needed 8 clean turns in a row, and the run's
+    longest clean streak was 6, reached three times. No test passed after an edit until the end.
+  - **Why the ceiling didn't help:** it only guarded step-ups.
+  - **Cost:** $0.206 at list prices against a $0.10 ceiling. B solved the same task on lightning
+    alone.
+- **Fix 1, the budget gate** (`router.ts`):
+  - **When:** spend so far (agent + judge + sub-task calls) ≥ the ceiling.
+  - **What it does:** the cheap tier, with no payback check and no hysteresis; no step-up after
+    that.
+  - **Order:** design decision 1 (no switch after a failed turn) still comes first, and a floor
+    still wins (`budget_gate_overridden_by_floor`).
+  - **Logging:** every decision record carries `budget {spent_usd, ceiling_usd, reached, gate}`, and
+    the receipt says when the gate fired.
+- **Fix 2:** `step_down.clean_turns` lowered from 8 to 5.
+- **What it costs:** after the gate fires, a hard task finishes on the cheap model. We accept that
+  quality risk for a known cost bound. The ceiling is a list-price estimate, as is every cost here.

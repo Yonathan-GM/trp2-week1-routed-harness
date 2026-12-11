@@ -18,8 +18,8 @@ const feat = (o: Partial<Features> = {}): Features => ({ ...initialFeatures(0), 
 const usage = { input: 900, cacheRead: 0, cacheWrite: 0, output: 120 };
 const answer = (text: string, stopReason = "stop"): JudgeCallResult => ({ text, stopReason, usage, latency_ms: 800, model: "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" });
 
-test("policy 1.1.x has a valid judge section", () => {
-	assert.match(P.version, /^1\.1\.\d+$/);
+test("policy has a valid judge section", () => {
+	assert.match(P.version, /^1\.[12]\.\d+$/);
 	assert.ok(P.judge.consult_every_turns >= 1 && P.judge.min_confidence > 0 && P.judge.min_confidence <= 1);
 });
 

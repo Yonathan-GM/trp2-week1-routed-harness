@@ -52,11 +52,21 @@ export const SUBTASK_PARAMETERS = {
 } as const;
 
 export const SUBTASK_DESCRIPTION = [
-	"Delegate a READ-ONLY investigation to a fresh helper model, e.g. find where something is defined or used",
-	"across many files, or summarize how a module works. The helper cannot see this conversation and cannot",
-	"edit files: put everything it needs in the spec. It returns its findings as text. Use it to save your own",
-	"context on broad searches; do not use it for edits or for running tests.",
+	"Delegate a READ-ONLY search of the repository to a fresh helper model and get its findings back as text.",
+	"Good uses: find where a function, class or keyword is defined or handled; find which tests cover some",
+	"behaviour; list the call sites of a function; summarize how one module works.",
+	"The helper cannot see this conversation and cannot edit files or run commands: state the full question",
+	"in `goal`, and add file paths and facts it needs. Do not use it for edits or for running tests.",
 ].join(" ");
+
+// Tuning (2026-12-11): without a promptSnippet Pi leaves a custom tool out of the system prompt's <tools>
+// section, and Nemotron never called subtask in 3 tuning runs. These two lines are part of the tool's
+// definition (fixed at session start; no request is rewritten). A and B have no such tool, so they get
+// neither line: describing a tool they cannot call would be wrong.
+export const SUBTASK_PROMPT_SNIPPET = "Delegate a read-only repository search (where is X defined, which tests cover Y) to a fresh helper model";
+export const SUBTASK_PROMPT_GUIDELINES = [
+	"Use subtask for read-only searches that would take several grep/find/read calls, e.g. \"find where X is defined and how it is parsed\" or \"which tests cover Y\"; give it the full question and relevant file paths, then continue with its answer.",
+];
 
 /** The child's whole prompt: the spec, nothing else. Pure. */
 export function specPrompt(s: SubtaskSpec): string {

@@ -1,0 +1,3 @@
+{"job": "B-20261211T084102Z-a1", "trial": "tobymao__sqlglot-4696__zSLJW7U", "task": "tobymao__sqlglot-4696", "source": "pi.auto_retry_start", "attempt": 1, "delay_ms": 2000, "message": "429 {\"status\":429,\"title\":\"Too Many Requests\"}"}
+{"job": "B-20261211T084102Z-a1", "trial": "tobymao__sqlglot-4696__zSLJW7U", "task": "tobymao__sqlglot-4696", "source": "pi.auto_retry_start", "attempt": 1, "delay_ms": 2000, "message": "429 {\"status\":429,\"title\":\"Too Many Requests\"}"}
+{"job": "B-20261211T084102Z-a1", "trial": "tobymao__sqlglot-4696__zSLJW7U", "task": "tobymao__sqlglot-4696", "source": "pi.auto_retry_start", "attempt": 2, "delay_ms": 4000, "message": "429 {\"status\":429,\"title\":\"Too Many Requests\"}"}

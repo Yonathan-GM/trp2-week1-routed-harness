@@ -121,9 +121,12 @@ test("router: step-down needs payback; switch logs stay/switch estimates", () =>
 
 test("router: step-up refused over the cost ceiling", () => {
 	const f = { ...withCall(initialFeatures(0)), failed_commands_window: 10 };
-	const d = route(f, rulesDecide(f, P), P, ctx({ spentUsd: P.budget.cost_ceiling_per_task_usd }));
+	// just under the ceiling: the projected step-up would cross it → refused by the step-up check
+	const d = route(f, rulesDecide(f, P), P, ctx({ spentUsd: P.budget.cost_ceiling_per_task_usd * 0.999 }));
 	assert.equal(d.switch, false);
 	assert.equal(d.gate, "no_switch.cost_ceiling");
+	// at the ceiling: the budget gate (policy 1.2.0) refuses it first
+	assert.equal(route(f, rulesDecide(f, P), P, ctx({ spentUsd: P.budget.cost_ceiling_per_task_usd })).gate, "budget.ceiling_reached");
 	assert.equal(route(f, rulesDecide(f, P), P, ctx()).switch, true);
 });
 

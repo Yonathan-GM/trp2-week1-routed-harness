@@ -36,7 +36,7 @@ export interface Policy {
 		tool_output_chars: number; // per tool output, head+tail
 	};
 	prices: { models: Record<string, ModelPrice> };
-	budget: { cost_ceiling_per_task_usd: number; latency_target_s: number };
+	budget: { cost_ceiling_per_task_usd: number; latency_target_s: number; on_ceiling: "step_down" };
 	floors: Floor[];
 	signals: {
 		test_command_pattern: string;
@@ -138,6 +138,7 @@ export function validatePolicy(p: Policy): string[] {
 	num(p.estimator?.chars_per_token, "estimator.chars_per_token", 1);
 	num(p.budget?.cost_ceiling_per_task_usd, "budget.cost_ceiling_per_task_usd");
 	num(p.budget?.latency_target_s, "budget.latency_target_s");
+	if (p.budget?.on_ceiling !== "step_down") errs.push('budget.on_ceiling must be "step_down" (policy 1.2.0+)');
 	num(p.signals?.window_turns, "signals.window_turns", 1);
 	for (const k of ["test_command_pattern", "test_failed_pattern", "test_passed_pattern", "ignore_failed_commands_pattern"] as const) {
 		try { new RegExp(p.signals?.[k] ?? "", "m"); } catch (e) { errs.push(`signals.${k}: ${String(e)}`); }

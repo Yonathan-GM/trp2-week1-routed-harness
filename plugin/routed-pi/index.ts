@@ -16,7 +16,7 @@
  *   ROUTER_MODE    on | off  (off = pinned to the policy's off_switch model, no routing)
  *   Test-only, OFF unless set (logged in plugin_loaded): ROUTER_FORCE_STEP_UP_AT, ROUTER_FORCE_STEP_DOWN_AT
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -29,9 +29,9 @@ import { buildReceipt, explainDecisions, priceUsage, receiptMarkdown, type CallR
 import { route, estimateFor, type Decision } from "./router.ts";
 import { initialFeatures, markCacheCold, markSwitched, recordCall, updateFeatures, type Features, type TurnInfo } from "./signals.ts";
 import { TraceWriter } from "./trace.ts";
-import { runSubtask, SUBTASK_DESCRIPTION, SUBTASK_PARAMETERS, type SubtaskSpec } from "./subtask.ts";
+import { runSubtask, SUBTASK_DESCRIPTION, SUBTASK_PARAMETERS, SUBTASK_PROMPT_GUIDELINES, SUBTASK_PROMPT_SNIPPET, type SubtaskSpec } from "./subtask.ts";
 
-export const PLUGIN_VERSION = "0.2.0";
+export const PLUGIN_VERSION = "0.3.0";
 const ENGINE_NAMES = ["rules", "llm-judge"];
 
 function here(): string {
@@ -42,6 +42,11 @@ function findPolicy(): string {
 	const cands = [process.env.ROUTER_POLICY, join(here(), "routing-policy.json"), join(here(), "..", "..", "policy", "routing-policy.json")];
 	for (const c of cands) if (c && existsSync(c)) return c;
 	throw new Error(`routed-pi: no policy file found (tried ${cands.filter(Boolean).join(", ")})`);
+}
+
+function readBuildInfo(): unknown {
+	const p = join(here(), "build-info.json");
+	try { return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null; } catch { return null; }
 }
 
 function testSwitch(name: string): number | null {
@@ -113,6 +118,13 @@ export default function routedPi(pi: ExtensionAPI) {
 		return { ok, effective: String(pi.getThinkingLevel()) };
 	}
 
+	// List-price spend so far: agent calls + judge calls + sub-task children (all count toward the ceiling).
+	function spentUsd(): number {
+		return calls.reduce((s, c) => s + ((c as any).usd_list_price?.total ?? 0), 0)
+			+ overhead.reduce((s, o) => s + priceUsage(policy, o.model, o.usage).total, 0)
+			+ subtaskCalls.reduce((s, o) => s + priceUsage(policy, o.model, o.usage).total, 0);
+	}
+
 	function newPending(d: Partial<CallRecord> & { decided_at_turn: number }) {
 		pending = { requests: [], ...d };
 	}
@@ -135,6 +147,7 @@ export default function routedPi(pi: ExtensionAPI) {
 			policy_version: policy.version, policy_sha256: policy.sha256, policy_path: policyPath,
 			engine: engine.name, engine_source: process.env.ROUTER_ENGINE ? "env ROUTER_ENGINE" : "policy", mode, test_switches: tests, model_at_start: nameOf(cur),
 			thinking_at_start: String(pi.getThinkingLevel()), pid: process.pid,
+			build_info: readBuildInfo(), // git commit the plugin was uploaded from (harbor_ext/routed_pi.py)
 		});
 		if (mode === "off") {
 			const r = await apply(ctx, policy.off_switch.pinned_model, policy.off_switch.pinned_effort);
@@ -195,6 +208,8 @@ export default function routedPi(pi: ExtensionAPI) {
 			engine_answer: (d as any).engine_answer ?? null, floor: d.floor ?? null,
 			features: (d as any).features ?? null, estimate: d.estimate ?? null,
 			projected_task_usd: (d as any).projected_task_usd ?? null,
+			// budget gate state for the decision that governed this call (spend before the decision)
+			budget: (d as any).budget ?? { spent_usd: spentUsd(), ceiling_usd: policy.budget.cost_ceiling_per_task_usd, reached: spentUsd() >= policy.budget.cost_ceiling_per_task_usd, gate: null, note: "no routing decision (start, off, or no turn_end)" },
 			usage, usd_list_price: served ? priceUsage(policy, served, usage) : null,
 			stop_reason: m.stopReason ?? null, error: m.errorMessage ?? null,
 			latency_s: typeof m.timestamp === "number" ? (Date.now() - m.timestamp) / 1000 : null,
@@ -263,9 +278,7 @@ export default function routedPi(pi: ExtensionAPI) {
 			a = { tier: policy.step_down.to_tier, rule: "test.force_step_down", reason: `TEST SWITCH ROUTER_FORCE_STEP_DOWN_AT=${f.turn}`, confidence: 1 };
 			testUsed = "ROUTER_FORCE_STEP_DOWN_AT";
 		}
-		const spent = calls.reduce((s, c) => s + ((c as any).usd_list_price?.total ?? 0), 0)
-			+ overhead.reduce((s, o) => s + priceUsage(policy, o.model, o.usage).total, 0) // judge calls count toward the ceiling
-		+ subtaskCalls.reduce((s, o) => s + priceUsage(policy, o.model, o.usage).total, 0); // so do sub-tasks
+		const spent = spentUsd();
 		const d = route(f, a, policy, { nowMs: Date.now(), turnsLeft: policy.max_turns - f.turn, spentUsd: spent });
 		const snapshot = { ...f, calls: undefined, _failed_per_turn: undefined, _edits: undefined } as Record<string, unknown>;
 		let effective = String(pi.getThinkingLevel());
@@ -281,7 +294,7 @@ export default function routedPi(pi: ExtensionAPI) {
 			decided_at_turn: f.turn, tier: switched ? d.to_tier : f.tier, switch: switched, gate: d.gate,
 			engine_rule: d.engine_rule, engine_reason: d.engine_reason, floor: d.floor, estimate: d.estimate as any,
 			effort_set: switched ? d.effort : String(pi.getThinkingLevel()),
-			...({ effort_effective: effective, engine_answer: a, features: snapshot, projected_task_usd: d.projected_task_usd, test_switch: testUsed } as any),
+			...({ effort_effective: effective, engine_answer: a, features: snapshot, projected_task_usd: d.projected_task_usd, test_switch: testUsed, budget: d.budget } as any),
 		});
 	});
 
@@ -292,6 +305,7 @@ export default function routedPi(pi: ExtensionAPI) {
 	// child runs on the pinned model instead (no routing at all).
 	pi.registerTool({
 		name: "subtask", label: "Subtask", description: SUBTASK_DESCRIPTION, parameters: SUBTASK_PARAMETERS as any,
+		promptSnippet: SUBTASK_PROMPT_SNIPPET, promptGuidelines: SUBTASK_PROMPT_GUIDELINES,
 		async execute(toolCallId: string, params: SubtaskSpec, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
 			const cwd = ctx?.cwd ?? process.cwd();
 			const pol = mode === "off"
