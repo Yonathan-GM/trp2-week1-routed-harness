@@ -114,6 +114,7 @@ None of the three predicted mechanisms was detected. The failures that did happe
 - **Matched scenario:** none. No PREDICTIONS.md scenario covers a cost rule that blocks needed help.
   This is an unpredicted failure.
 - **Not fixed:** the plugin is frozen at 7ad6e0c. Possible fixes are left as options, not tested: a per-task ceiling scaled to difficulty, or allowing a step-up when the projection exceeds the ceiling but actual spend is below some fraction of it.
+- **Post-freeze replay** (ANALYSIS.md section 2, `scripts/replay_ceiling.py`): a rule that refuses a step-up only at an actual spend of 80% of the ceiling would have allowed all 31 refusals. For the first of them (call 39), the plugin's own estimate gives about $0.058 more spend, and the budget gate would still step back down after about 5 ultra calls. This is no claim about solving copier.
 
 ### F-h3. The plugin's "turns left" counts 429 turns, so it reserved its final turns too early
 - **Where:** `plugin/routed-pi/index.ts:282` computes `turnsLeft = policy.max_turns − f.turn`, and `f.turn` counts every `turn_end` (`signals.ts:74`), including 429 turns.

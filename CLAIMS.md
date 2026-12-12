@@ -129,6 +129,7 @@ Every claim below names the file it rests on and how strong it is.
 - **Finding:** NVIDIA keeps a model's cache through a switch away and back. NVIDIA documents no cache behaviour, and our estimator does not model this (KNOWN_GAPS G15).
 - **Evidence:** `traces/*.jsonl`, switch records (`estimate`, `usage`, `estimate_check`).
 - **Strength: medium.** 14 switches, one provider, two models.
+- **Post-freeze replay** (ANALYSIS.md section 1, `scripts/replay_estimator.py`): a cache-aware rule, designed after seeing these traces, brings the median overestimate on warm targets from 2.29× to 1.16×, but gets 2 of 11 wrong. It is a hypothesis, not a tested fix.
 
 ## Predictions
 

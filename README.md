@@ -98,6 +98,23 @@ python3 -I scripts/collect_results.py --root runs --configs A,B,Best --heldout  
 
 `runs/` holds Harbor's output for each trial, as the brief requires. The Pi session files (`agent/pi.txt`, `agent/pi/sessions/*.jsonl`, `agent/trajectory.json`) include Pi's default system prompt as Pi sent it during our runs. That is recorded run output, not copied Pi source. No Pi source, Pi install or `node_modules` is committed (`.gitignore`).
 
+## The predictions predate the held-out ids (git evidence)
+
+| what | commit | date (commit time) |
+|---|---|---|
+| PREDICTIONS.md last changed (interim; tag `interim-submission`) | `f049d04` | 2026-12-09 18:46 EAT (15:46 UTC) |
+| HELDOUT.md added (ids announced 2026-12-11 14:33 EAT) | `4aa2ae7` | 2026-12-11 14:45 EAT (11:45 UTC) |
+| First held-out model run (A, Pi default retries; `runs/A-retry3/`, job `A-20261211T120603Z`) | committed in `8725c4b` | started 2026-12-11 12:06 UTC |
+
+**How to check:**
+- `git log --format='%h %cd %s' -- PREDICTIONS.md HELDOUT.md` shows these dates.
+- `git diff f049d04 HEAD -- PREDICTIONS.md interim/` is empty: PREDICTIONS.md and `interim/` are unchanged since the interim tag.
+- The held-out oracle run (`runs/oracle/oracle-heldout/`, no model calls) started at 12:03 UTC the same day.
+
+## Post-freeze analysis
+
+**ANALYSIS.md** replays the committed traces. It runs no new model calls and changes neither the plugin nor RESULTS.md. It covers a cache-aware switch estimate and a ceiling on actual spend.
+
 ## Final submission
 
 - **Tag:** `final-submission`. It points at the commit that adds this section.
