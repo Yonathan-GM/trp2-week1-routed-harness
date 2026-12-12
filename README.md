@@ -117,6 +117,6 @@ python3 -I scripts/collect_results.py --root runs --configs A,B,Best --heldout  
 
 ## Final submission
 
-- **Tag:** `final-submission`. It points at the commit that adds this section.
-- **Deliverables commit:** `29fda2c775724769d2eb19c69eeb8c83bb44d0e2`, the tagged commit's parent. It holds every deliverable, including ANALYSIS.md; the tagged commit changes only this README section.
-- **Superseded:** the tag first pointed at `31043b9` (before ANALYSIS.md).
+- **The submitted commit:** the tag `final-submission` marks it. `git show final-submission` shows which commit that is.
+- **The plugin evaluated on the held-out ids:** frozen at commit `7ad6e0c` (plugin 0.3.0, policy 1.2.0).
+- **Post-freeze analysis:** in ANALYSIS.md. It replays committed traces only, with no new runs, and is not in RESULTS.md.
