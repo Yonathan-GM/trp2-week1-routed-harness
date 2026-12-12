@@ -26,3 +26,6 @@
 [2026-12-11T21:51:58Z] committed aebc3cb: Held-out Best: all five ids (plugin frozen at 7ad6e0c: 0.3.0 / policy 1.2.0) (key check: no)
 [2026-12-11T21:52:04Z] pushed aebc3cb
 [2026-12-11T21:52:04Z] collect_results --heldout exit 0
+[2026-12-11T21:52:04Z] committed aa3e0c3: Draft results table for A / B / Best (collect_results.py) (key check: no)
+[2026-12-11T21:52:06Z] pushed aa3e0c3
+[2026-12-11T21:52:06Z] ALL DONE
