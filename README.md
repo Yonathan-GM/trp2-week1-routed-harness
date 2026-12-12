@@ -97,3 +97,8 @@ python3 -I scripts/collect_results.py --root runs --configs A,B,Best --heldout  
 ## What is in `runs/`, and why no Pi source is committed
 
 `runs/` holds Harbor's output for each trial, as the brief requires. The Pi session files (`agent/pi.txt`, `agent/pi/sessions/*.jsonl`, `agent/trajectory.json`) include Pi's default system prompt as Pi sent it during our runs. That is recorded run output, not copied Pi source. No Pi source, Pi install or `node_modules` is committed (`.gitignore`).
+
+## Final submission
+
+- **Tag:** `final-submission`. It points at the commit that adds this section.
+- **Deliverables commit:** `7d9b1ecccd7217ab238867db5e3c401b9b6dfdc6`, the tagged commit's parent. It holds every deliverable; the tagged commit changes only this README section.
