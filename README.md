@@ -118,4 +118,5 @@ python3 -I scripts/collect_results.py --root runs --configs A,B,Best --heldout  
 ## Final submission
 
 - **Tag:** `final-submission`. It points at the commit that adds this section.
-- **Deliverables commit:** `7d9b1ecccd7217ab238867db5e3c401b9b6dfdc6`, the tagged commit's parent. It holds every deliverable; the tagged commit changes only this README section.
+- **Deliverables commit:** `29fda2c775724769d2eb19c69eeb8c83bb44d0e2`, the tagged commit's parent. It holds every deliverable, including ANALYSIS.md; the tagged commit changes only this README section.
+- **Superseded:** the tag first pointed at `31043b9` (before ANALYSIS.md).
