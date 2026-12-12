@@ -42,6 +42,7 @@ target cold: 5 switches; old/actual 1.02–1.60 (median 1.11); cache-aware/actua
 
 **Reading:**
 - **Warm targets (11 switches):** the median overestimate falls from 2.29× to 1.16×.
+- **Why the counts differ from C16:** The two counts use different definitions. CLAIMS C16, DESIGN.md and KNOWN_GAPS G15 count 6 cold and 8 return switches by what NVIDIA reported on the switch call: cached tokens > 0 is a return switch, 0 is cold, and the 2 calls that ended in a 429 have no usage, so they are left out. This replay counts 5 cold and 11 warm switches by the 600 s idle rule, using the retry call's cost for the 429 calls. Three switches differ: fusesoc call 26 and ytmusicapi call 35 (both ended in a 429, so they appear only here) and ytmusicapi call 73 (idle 277 s, so warm by the rule, but NVIDIA reported 0 cached tokens, so cold in C16).
 - **Two cases where the rule is wrong:**
   - **ytmusicapi call 73:** the target had been idle 277 s, within the 600 s lifetime, yet NVIDIA reported `cacheRead 0`. The rule underestimates there (0.59×), so the 600 s lower bound is not a guarantee.
   - **pyinfra call 53:** the rule assumes more cache than was served (0.51×).
