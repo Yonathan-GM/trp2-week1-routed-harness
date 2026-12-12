@@ -16,14 +16,14 @@
 | sigma67__ytmusicapi-909_interface (oracle fails, G9) | B | completed | 0.0 | 1 | 73 | 0 | 73 | 139973 | 3161664 | 23382 | 0.0216 | 513 | 0 |
 | sigma67__ytmusicapi-909_interface (oracle fails, G9) | Best | completed | 0.0 | 1 | 80 | 23 | 104 | 215044 | 2620160 | 26037 | 0.1141 | 897 | 4 |
 
-| config | ids | passed/counted | not counted | list $ total | $ per passed (uncached / cached / output) | cache hit | median s/call | median wall s | switches | 429 turns |
-|---|---|---|---|---|---|---|---|---|---|---|
-| A | all 5 | 2/5 | – | 1.0812 | 0.5406 (0.1523 / 0.3460 / 0.0423) | 0.919 | 3.03 | 1320 | 0 | 220 |
-| A | 4 solvable | 2/4 | – | 0.8018 | 0.4009 (0.1161 / 0.2512 / 0.0337) | 0.915 | 3.08 | 1254 | 0 | 171 |
-| B | all 5 | 0/5 | – | 0.0729 | – | 0.951 | 2.75 | 746 | 0 | 0 |
-| B | 4 solvable | 0/4 | – | 0.0513 | – | 0.948 | 2.57 | 784 | 0 | 0 |
-| Best | all 5 | 1/5 | – | 0.3956 | 0.3956 (0.1208 / 0.2013 / 0.0454) | 0.923 | 2.60 | 865 | 16 | 74 |
-| Best | 4 solvable | 1/4 | – | 0.2815 | 0.2815 (0.0905 / 0.1385 / 0.0337) | 0.923 | 2.48 | 826 | 12 | 51 |
+| config | ids | passed/counted | not counted | list $ total | $ per passed (uncached / cached / output) | cache hit | median s/call (answered) | median s/call (incl. failed attempts) | median wall s | switches | 429 turns |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | all 5 | 2/5 | – | 1.0812 | 0.5406 (0.1523 / 0.3460 / 0.0423) | 0.919 | 5.15 | 3.03 | 1320 | 0 | 220 |
+| A | 4 solvable | 2/4 | – | 0.8018 | 0.4009 (0.1161 / 0.2512 / 0.0337) | 0.915 | 5.13 | 3.08 | 1254 | 0 | 171 |
+| B | all 5 | 0/5 | – | 0.0729 | – | 0.951 | 2.73 | 2.75 | 746 | 0 | 0 |
+| B | 4 solvable | 0/4 | – | 0.0513 | – | 0.948 | 2.56 | 2.57 | 784 | 0 | 0 |
+| Best | all 5 | 1/5 | – | 0.3956 | 0.3956 (0.1208 / 0.2013 / 0.0454) | 0.923 | 3.26 | 2.60 | 865 | 16 | 74 |
+| Best | 4 solvable | 1/4 | – | 0.2815 | 0.2815 (0.0905 / 0.1385 / 0.0337) | 0.923 | 2.97 | 2.48 | 826 | 12 | 51 |
 
 Appendix: every attempt
 

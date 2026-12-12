@@ -89,11 +89,15 @@ def priced_usage(trial, prices):
     return dict(split), dict(unpriced), model_changes
 
 
-def call_latencies(trial):
+def call_latencies(trial, answered_only=False):
+    """Per-call latency. answered_only drops calls that ended with stopReason error (429s and other
+    failed attempts): they return in ~1-2 s with no tokens and would pull the median down."""
     lat = []
     for rec in session_messages(trial):
         m = rec.get("message")
         if isinstance(m, dict) and m.get("role") == "assistant" and m.get("timestamp") and rec.get("timestamp"):
+            if answered_only and m.get("stopReason") == "error":
+                continue
             lat.append(ts(rec["timestamp"]).timestamp() - m["timestamp"] / 1000)
     return lat
 
@@ -168,6 +172,7 @@ def attempt_record(cfg, job_dir, trial, status_by_trial, prices):
         "switches": (pl or {}).get("switches") if pl and pl.get("switches") is not None else max(model_changes - 1, 0),
         "plugin": pl,
         "_latencies": call_latencies(trial),
+        "_latencies_answered": call_latencies(trial, answered_only=True),
         "_trial_dir": trial,
     }
     if pl and pl.get("overhead_usd"):
@@ -218,6 +223,7 @@ def totals(rows):
     cr = sum(r.get("tokens_cache_read") or 0 for r in rows)
     prompt = cr + sum((r.get("tokens_uncached_in") or 0) + (r.get("tokens_cache_write") or 0) for r in rows)
     lat = [x for r in rows for x in r.get("_latencies", [])]
+    lat_ok = [x for r in rows for x in r.get("_latencies_answered", [])]
     walls = [r["wall_s"] for r in rows if r.get("wall_s") is not None]
     np = len(passed)
     return {
@@ -227,6 +233,7 @@ def totals(rows):
         "cost_per_passed_split_usd": {k: round(v / np, 6) for k, v in split.items()} if np else None,
         "cache_hit_rate": round(cr / prompt, 3) if prompt else None,
         "median_call_latency_s": round(statistics.median(lat), 2) if lat else None,
+        "median_answered_call_latency_s": round(statistics.median(lat_ok), 2) if lat_ok else None,
         "median_wall_s": round(statistics.median(walls), 1) if walls else None,
         "total_wall_s": round(sum(walls), 1),
         "switches": sum(r.get("switches") or 0 for r in rows),
@@ -315,8 +322,8 @@ def main():
                       f"{fmt(r.get('llm_calls'))} | {fmt(r.get('tokens_uncached_in'))} | {fmt(r.get('tokens_cache_read'))} | {fmt(r.get('tokens_out'))} | "
                       f"{fmt(cost)} | {fmt(r.get('wall_s'),0)} | {fmt(r.get('switches'))} |")
     md.append("")
-    md.append("| config | ids | passed/counted | not counted | list $ total | $ per passed (uncached / cached / output) | cache hit | median s/call | median wall s | switches | 429 turns |")
-    md.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    md.append("| config | ids | passed/counted | not counted | list $ total | $ per passed (uncached / cached / output) | cache hit | median s/call (answered) | median s/call (incl. failed attempts) | median wall s | switches | 429 turns |")
+    md.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for c in configs:
         for label, key in ((f"all {len(ids)}", "all_ids"), (f"{len([i for i in ids if i not in unsolvable])} solvable", "solvable_ids")):
             s = summary[c][key]
@@ -324,7 +331,7 @@ def main():
             split = f"{fmt(s.get('cost_per_passed_usd'))} ({fmt(sp.get('uncached_in_usd'))} / {fmt(sp.get('cached_in_usd'))} / {fmt(sp.get('output_usd'))})" if sp else "–"
             nc = ", ".join(f"{k.split('__')[0]}:{v}" for k, v in summary[c]["not_counted"].items()) or "–"
             md.append(f"| {c} | {label} | {s['passed']}/{s['tasks_counted']} | {nc} | {fmt(s['cost_usd'])} | {split} | {fmt(s['cache_hit_rate'],3)} | "
-                      f"{fmt(s['median_call_latency_s'],2)} | {fmt(s['median_wall_s'],0)} | {s['switches']} | {s['turns_429']} |")
+                      f"{fmt(s['median_answered_call_latency_s'],2)} | {fmt(s['median_call_latency_s'],2)} | {fmt(s['median_wall_s'],0)} | {s['switches']} | {s['turns_429']} |")
     md.append("")
     md.append("Appendix: every attempt")
     md.append("")
